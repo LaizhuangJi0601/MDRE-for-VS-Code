@@ -28,7 +28,8 @@
 }
 
 /* 小范围新内容（新建标签、展开的子项）只做原位淡入，不移动既有内容。 */
-:root[data-motion="on"] :is(#tabs > button,.file-children,.outline-children,.front-matter-body,.code-body,.ML__keyboard) {
+/* 树容器展开/收起不重播透明度动画，避免大型目录展开时整棵子树闪一下。 */
+:root[data-motion="on"] :is(#tabs > button,.front-matter-body,.code-body,.ML__keyboard) {
   animation:mdre-reveal var(--motion-swap) var(--motion-ease);
 }
 @keyframes mdre-reveal { from { opacity:0; } to { opacity:1; } }

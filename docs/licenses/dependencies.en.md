@@ -1,4 +1,4 @@
-# MDRE for VS Code dependencies
+# MarkFlow AW for VS Code dependencies
 
 [Back to notices](../help/third-party-notices.md) · [Original license text](license-texts.txt)
 
@@ -184,4 +184,5 @@ This inventory records installed direct and transitive runtime dependencies and 
 | uuid | 14.0.3 | MIT | Transitive runtime dependency |
 | vite | 7.3.7 | MIT | Direct development dependency |
 | w3c-keyname | 2.2.8 | MIT | Transitive runtime dependency |
+| xlsx | 0.18.5 | Apache-2.0 | Direct runtime dependency |
 | xmlbuilder | 10.1.1 | MIT | Transitive runtime dependency |

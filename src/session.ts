@@ -8,7 +8,7 @@ export type SaveState = 'saved' | 'pending' | 'unbound' | 'conflict' | 'failed';
 type History = { forward: Patch; inverse: Patch; before: Selection; after: Selection };
 export type Draft = Ticket & { range: Range; text: string };
 export type ReadingAnchor = { block: string; source: number; offset: number };
-export type DocumentKind = 'markdown' | 'code' | 'text' | 'docx' | 'pdf';
+export type DocumentKind = 'markdown' | 'code' | 'text' | 'docx' | 'pdf' | 'image' | 'sheet' | 'csv' | 'html' | 'media' | 'notebook' | 'tex';
 export type SessionOptions = { title?: string; path?: string | null; encoding?: string; bom?: boolean; diskFingerprint?: string | null; savedText?: string; kind?: DocumentKind };
 export function fingerprint(text: string): string {
   let value = 0xcbf29ce484222325n;

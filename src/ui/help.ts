@@ -20,9 +20,9 @@ const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase()
 export function setupHelp(options: HelpOptions) {
   const {documents,references}=options;
   const definitions=[
-    {label:'使用指南',description:'文件、编辑与导出',pattern:/(?:MDRE使用|usage)\.md$/},
-    {label:'语法参考',description:'Markdown 与 HTML',pattern:/(?:MDRE语法|syntax)\.md$/},
-    {label:'声明与许可',description:'组件、依赖与授权',pattern:/(?:MDRE声明|third-party-notices|notices)\.md$/},
+    {label:'使用指南',description:'文件、编辑与导出',pattern:/(?:MDRE使用|MDRE使用|usage)\.md$/},
+    {label:'语法参考',description:'Markdown 与 HTML',pattern:/(?:MDRE语法|MDRE语法|syntax)\.md$/},
+    {label:'声明与许可',description:'组件、依赖与授权',pattern:/(?:MDRE声明|MDRE声明|third-party-notices|notices)\.md$/},
   ];
   const entries=definitions.map(entry=>({...entry,path:Object.keys(documents).find(path=>!path.includes('/en/')&&entry.pattern.test(path))!})).filter(entry=>entry.path);
   const usagePath=entries.find(entry=>entry.label==='使用指南')?.path;

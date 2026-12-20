@@ -1,9 +1,21 @@
 {
-  "description": "Two-way Markdown source and rich-text editing with a complete formatting toolbar.",
+  "description": "MDRE: two-way Markdown source and rich-text editing with a complete formatting toolbar.",
   "config.pdfBrowser": "Edge/Chrome executable path for PDF export. Leave empty to detect automatically.",
+  "config.texOutputDirectory": "Directory for TeX build output. Leave empty to use the extension storage directory (per source file).",
+  "config.texEngine": "TeX engine used for compilation. auto uses % !TEX program, then xelatex, lualatex and pdflatex in that order.",
+  "config.texShellEscape": "Pass -shell-escape to the TeX engine. Some packages need it; only enable it for trusted documents.",
+  "config.registerDefaultAssociations": "Use MDRE as the default editor for .md, .markdown, .pdf, .docx, .doc, .pptx and .ppt when the extension activates. Only missing associations are added; existing mappings are kept.",
   "command.open": "MDRE: Open split editor",
+  "command.openViewer": "MDRE: Open in read-only viewer",
   "command.new": "MDRE: New Markdown document",
   "command.reload": "MDRE: Reload editor",
+  "command.compileTex": "MDRE: Compile TeX document",
+  "command.chooseTexOutputDirectory": "MDRE: Choose TeX output directory",
+  "command.cleanTexArtifacts": "MDRE: Clean TeX intermediate files",
+  "command.openSettings": "MDRE: Settings",
+  "command.registerFileAssociations": "MDRE: Register default file associations",
   "editor.name": "MDRE Split Editor",
-  "editor.auxName": "MDRE PDF / Word Viewer"
+  "editor.auxName": "MDRE Read-only Viewer",
+  "editor.tableName": "MDRE Table Editor"
 }
+

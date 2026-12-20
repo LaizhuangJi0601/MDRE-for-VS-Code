@@ -1,7 +1,7 @@
 // 用途：pdf-list-inline 的插件宿主／界面验证。
 import { chromium } from 'playwright';
 import {createRequire as testRequire} from 'node:module';
-const {build}=testRequire(new URL('../package.json',import.meta.url))('esbuild');
+const {build}=testRequire(new URL('../../VscodeExtension/package.json',import.meta.url))('esbuild');
 import { createRequire } from 'node:module';
 import { mkdir,writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import { preview } from './preview.mjs';
 
 const output='output/pdf';await mkdir(output,{recursive:true});
 await build({entryPoints:['extension/pdf.ts'],outfile:'out/pdf-test.cjs',bundle:true,platform:'node',format:'cjs',external:['./pdf-engine']});
-const {pdfBytes}=createRequire(import.meta.url)('../out/pdf-test.cjs');
+const {pdfBytes}=createRequire(import.meta.url)('../../VscodeExtension/out/pdf-test.cjs');
 const source=[
   '# 任务清单与行内代码','',
   '可以插入行内代码：`import torch; print(torch.cuda.is_available())`','',

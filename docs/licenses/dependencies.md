@@ -1,4 +1,4 @@
-# MDRE for VS Code 第三方依赖
+# MarkFlow AW for VS Code 第三方依赖
 
 [返回声明](../help/third-party-notices.md) · [许可证原文](license-texts.txt)
 
@@ -184,4 +184,5 @@
 | uuid | 14.0.3 | MIT | 运行间接依赖 |
 | vite | 7.3.7 | MIT | 开发直接依赖 |
 | w3c-keyname | 2.2.8 | MIT | 运行间接依赖 |
+| xlsx | 0.18.5 | Apache-2.0 | 运行直接依赖 |
 | xmlbuilder | 10.1.1 | MIT | 运行间接依赖 |

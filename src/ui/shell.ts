@@ -48,7 +48,7 @@ export const shell = `
 </div>
 <div class="tabs-bar"><nav id="tabs" aria-label="文档标签"><button id="new-welcome" aria-label="新建欢迎页" data-tooltip="新建欢迎页">${icon('plus')}</button></nav></div>
 <input type="file" id="file" accept=".md,.markdown,.txt" hidden><input type="file" id="image-input" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml" multiple hidden><button id="copy" hidden>复制源码</button><button id="mode-toggle" hidden>切换编辑 / 阅读模式</button>
-<section id="welcome" hidden><div><h1>MDRE</h1><p>打开 Markdown 文件，或开始一篇新文档</p><button id="welcome-new" class="primary-button">新建文档 <kbd>Ctrl+N</kbd></button><button id="welcome-open">打开文件… <kbd>Ctrl+O</kbd></button></div></section>
+<section id="welcome" hidden><div><h1>MDRE</h1><p>打开 Markdown 文件，或开始一篇新文档</p><button id="welcome-new" class="primary-button">新建文档 <kbd>Ctrl+N</kbd></button><button id="welcome-open">打开文件… <kbd>Ctrl+O</kbd></button><button id="welcome-folder">打开文件夹…</button></div></section>
 <main id="panes" class="has-outline">
   <div class="toolbar" id="search-bar" hidden>
   <input id="find" placeholder="查找渲染文字" aria-label="查找"><span id="find-result" role="status"></span>${iconButton('search-prev', 'arrowUp', '上一个匹配', 'Shift+Enter')}${iconButton('search', 'arrowDown', '下一个匹配', 'Enter')}
@@ -68,6 +68,7 @@ export const shell = `
   <div id="divider" role="separator" aria-label="调整两栏宽度，双击重置" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" tabindex="0"></div>
   <section class="pane" id="render-pane"><div class="pane-title">${icon('columns')}<span id="render-title">渲染页面</span><span id="preview-state"></span></div><div id="render"></div><div id="docx-view" hidden></div><div id="pdf-view" hidden></div><span id="paper-zoom" hidden aria-label="纸张缩放比例"></span></section>
   <section class="pane" id="code-pane" hidden><div class="pane-title">${icon('code')}<span id="code-title">代码</span><span id="code-language"></span></div><div id="code-host"></div></section>
+<section class="pane" id="aux-pane" hidden><div class="pane-title">${icon('columns')}<span id="aux-title">文档</span><span id="aux-state"></span></div><div id="aux-host"></div></section>
   <div id="block-handle" hidden>
     ${iconButton('handle-up', 'chevronUp', '上移同级块')}${iconButton('handle-down', 'chevronDown', '下移同级块')}${iconButton('handle-delete', 'trash', '删除块')}
     <div class="dropdown" id="convert"><button id="handle-convert" class="icon-button has-caret" aria-haspopup="menu" aria-expanded="false" aria-label="转为" data-tooltip="转为">${icon('swap')}<span class="caret"></span></button><div class="dropdown-popup" role="menu" aria-label="转为" hidden>${convertItems}</div></div>

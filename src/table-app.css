@@ -1,0 +1,128 @@
+/* v0.3.1：VS Code 插件内 CSV / TSV 表格编辑页（mdre.table）。
+   共享 spreadsheet.css 负责网格外观；这里只做页面布局与 VS Code 主题变量映射。 */
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+}
+
+:root {
+  --mdre-sheet-fg: var(--vscode-foreground);
+  --mdre-sheet-bg: var(--vscode-editor-background);
+  --mdre-sheet-border: var(--vscode-panel-border, var(--vscode-editorWidget-border));
+  --mdre-sheet-muted: var(--vscode-descriptionForeground);
+  --mdre-sheet-accent: var(--vscode-focusBorder);
+  --mdre-sheet-hover: var(--vscode-list-hoverBackground);
+  --danger: var(--vscode-errorForeground);
+  --font-body: var(--vscode-font-family);
+  --font-mono: var(--vscode-editor-font-family);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+}
+
+.table-chrome {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--mdre-sheet-border);
+  background: var(--vscode-editorGroupHeader-tabsBackground, var(--mdre-sheet-bg));
+  font-size: 12px;
+  user-select: none;
+}
+
+.table-title {
+  overflow: hidden;
+  color: var(--vscode-tab-activeForeground, var(--mdre-sheet-fg));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.table-dirty {
+  color: var(--vscode-tab-activeModifiedBorder, var(--mdre-sheet-accent));
+  font-size: 10px;
+}
+
+.table-save {
+  margin-left: auto;
+  padding: 2px 10px;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  border: 0;
+  border-radius: 2px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.table-save:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+/* v0.3.3 需求 3：保存按钮之后的设置入口，沿用 VS Code 主题变量。 */
+.table-settings {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--vscode-icon-foreground, var(--vscode-foreground));
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.table-settings:hover {
+  background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground));
+}
+
+.table-settings:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.table-settings svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.table-status {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--mdre-sheet-border);
+  color: var(--vscode-descriptionForeground);
+  background: var(--vscode-editorWidget-background, var(--mdre-sheet-bg));
+  font-size: 12px;
+}
+
+.table-status[data-kind='error'] {
+  color: var(--vscode-errorForeground);
+}
+
+.table-host {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.table-host .mdre-csv-host {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}

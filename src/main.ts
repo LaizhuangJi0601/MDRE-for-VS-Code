@@ -185,6 +185,13 @@ function textCounts(doc: DocumentSession): { chars: number; words: number } {
 function status() {
   const doc = workspace.active;
   const available = !!doc && !doc.welcome;
+  // v0.3.3 需求 6：style.css 用 html:not([data-doc-kind=markdown]) #reading-width{display:none!important}
+  // 隐藏非 A4 页宽滑条；插件此前从未写入 data-doc-kind，滑条因此永久不可见。
+  // 与桌面版保持一致：Markdown 文档标记 markdown，欢迎页/无文档标记 none。
+  const markdown = available && doc?.kind === 'markdown';
+  document.documentElement.dataset.docKind = markdown ? 'markdown' : 'none';
+  const readingWidth = document.getElementById('reading-width');
+  if (readingWidth) readingWidth.hidden = !markdown || paper.enabled;
   document.querySelectorAll<HTMLButtonElement>('button[data-command], #format-toolbar button, .view-tools button, #mode, #save, #save-as, #close-tab, #html, #pdf-open, #backup, #word-export, #status-word-export, #share-copy, #status-share-copy').forEach(button => { button.disabled = !available; });
   $<HTMLButtonElement>('close-tab').disabled = !doc;
   if (!available) { syncTabs(); document.title = 'MDRE'; $('window-title').textContent = 'MDRE'; $('status-text').textContent = '欢迎使用 MDRE'; for (const id of ['status-counts', 'status-encoding', 'status-position', 'status-path', 'recovery-status']) $(id).textContent = ''; $('render-timing').hidden = true; return; }
@@ -498,6 +505,7 @@ const render = new EditorView($('render'), {
     image(node, _view, getPos) {
       const dom = document.createElement('img');
       dom.alt = node.attrs.alt; dom.dataset.src = node.attrs.src;
+      dom.loading = 'lazy'; dom.decoding = 'async';
       if (node.attrs.title) dom.title = node.attrs.title;
       applyImageSize(dom, node.attrs.width as number | null);
       applyImageSource(dom, node.attrs.src);
@@ -505,7 +513,6 @@ const render = new EditorView($('render'), {
         event.preventDefault();
         action(() => { const at = getPos(); if (typeof at === 'number' && !workspace.active.readOnly) selectImageAt(at); });
       });
-      dom.addEventListener('dblclick', event => { event.preventDefault(); event.stopPropagation(); action(() => viewImage(dom)); });
       return { dom, stopEvent: event => ['mousedown', 'click', 'dblclick'].includes(event.type) };
     },
     table_cell(node) {
@@ -1173,10 +1180,10 @@ function applyImageSize(dom: HTMLImageElement, width: number | null) {
 }
 function applyImageSource(dom: HTMLImageElement, src: string) {
   if (!src) return;
-  if (/^(?:data:|https?:)/i.test(src)) { dom.src = src; attachImageHover(dom); return; }
+  if (/^(?:data:|https?:)/i.test(src)) { dom.src = src; return; }
   const ticket = workspace.active.ticket('resource');
   resolveImage(workspace.active, src).then(url => {
-    if (url && workspace.accept(ticket) && dom.isConnected) { dom.src = url; attachImageHover(dom); }
+    if (url && workspace.accept(ticket) && dom.isConnected) { dom.src = url; }
     else if (!url) dom.alt = dom.alt || `未解析：${src}`;
   }).catch(reason => { if (workspace.accept(ticket)) error(reason); });
 }
@@ -1561,6 +1568,8 @@ const handlers: Record<string, () => void | Promise<void>> = {
   'welcome-new': () => invoke('new').then(() => {}),
   'new-welcome': () => { const doc = new DocumentSession(crypto.randomUUID(), '', { title: '欢迎页' }); doc.welcome = true; doc.readOnly = true; workspace.add(doc); switchTo(doc.id); },
   'welcome-open': () => $('open').click(),
+  // 欢迎页“打开文件夹”：插件宿主执行 VS Code 的打开文件夹命令（extension.ts 的 open_folder）。
+  'welcome-folder': () => invoke('open_folder').then(() => {}),
   'find-open': () => crossfade([$('app')],()=>{ $('search-bar').hidden = false; $<HTMLInputElement>('find').focus(); updateFind(); }),
   'replace-open': () => { if (!workspace.active.readOnly) crossfade([$('app')],()=>{ $('search-bar').hidden = false; $<HTMLInputElement>('replace').focus(); }); },
   'find-close': () => crossfade([$('app')],()=>{ $('search-bar').hidden = true; find(render, { query: '', regex: false, caseSensitive: false, wholeWord: false }); restoreSelections(); }),
@@ -2291,7 +2300,7 @@ try {
   renderRecent();
   renderMenuShortcuts();
 } catch (reason) { console.error('设置界面初始化失败', reason); throw reason; }
-setupReadingWidth(paper, reason => error(reason));
+setupReadingWidth(paper, reason => error(reason), () => { const doc = workspace.active; return !!doc && !doc.welcome && doc.kind === 'markdown'; });
 setupWord({ workspace, flush: () => flushInline(), fail: error, message: text => { $('status-text').textContent = text; }, open: async (path: string) => { await invoke('open_path', {path}); } });
 // 原型验收桥：只暴露当前应用内的文档状态与统一 IPC 入口，不参与导出页面。
 Object.assign(window, { mdre: { workspace, source, render, recovery, schedulePreview, exportPdf, exportHtml, openDraft, openFloating, closeFloating, showDocument, staticHtml, switchTo, resolveImage, saveQueue, openPath, saveDocument, saveTo, closeTab, newBlankTab, cycleTab, autosaveNow, closeWindow, invoke, v025: (name: string, ...args: unknown[]) => callV025Api(name, ...args), exportShareCopy: (path?: string) => callV025Api('exportShareCopy', path), closeRequest: () => getCurrentWindow().close(), get allowClose() { return allowClose; }, get composing() { return compositionBase !== null || !!workspace.active?.composition; }, paper, sidebar, get queuedRefresh() { return queuedRefresh; } } });
@@ -2335,6 +2344,10 @@ function applyHostDocument(state: HostDocument) {
     doc.selection.source.to = Math.min(doc.selection.source.to, state.text.length);
     doc.reloadFrom(state.text, '', 'utf-8');
     doc.selection = projectSelection(doc.model, doc.selection);
+    showDocument();
+  } else if (state.external === true) {
+    // v0.3.3 需求 8：外部权威版本即使文本与当前一致，也重绘 source/render，
+    // 保证宿主重置文档后编辑器与预览都反映最新状态；文本未变时不 reloadFrom，保留撤销历史。
     showDocument();
   }
   doc.path = state.path; doc.title = state.title;

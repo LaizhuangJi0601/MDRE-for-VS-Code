@@ -3,10 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MDRE</title>
+    <title>MarkFlow AW</title>
   </head>
   <body>
-    <div id="aux-root" class="aux-root"></div>
+    <div id="aux-root" class="aux-root">
+      <header id="aux-edit-bar" class="aux-edit-bar" role="toolbar">
+        <span id="aux-doc-badge" class="aux-doc-badge"></span>
+        <span id="aux-doc-title" class="aux-doc-title"></span>
+        <span id="aux-status" class="aux-status" role="status" hidden></span>
+        <div id="aux-toolbar" class="aux-toolbar-host"></div>
+        <div id="aux-find" class="aux-find" hidden>
+          <input id="aux-find-input" type="search" />
+          <span id="aux-find-count" class="aux-find-count"></span>
+          <button id="aux-find-prev" type="button"></button>
+          <button id="aux-find-next" type="button"></button>
+          <button id="aux-find-close" type="button"></button>
+        </div>
+        <span class="aux-bar-spacer"></span>
+        <button id="aux-find-toggle" class="aux-bar-button" type="button" hidden></button>
+        <button id="aux-thumbnails-toggle" class="aux-bar-button" type="button" hidden></button>
+        <button id="aux-settings" class="aux-bar-button" type="button" title="设置"></button>
+      </header>
+      <div id="aux-content" class="aux-content">
+        <aside id="aux-thumbnails" class="aux-thumbnails" hidden></aside>
+        <main id="aux-main" class="aux-main"></main>
+      </div>
+    </div>
     <script type="module" src="/src/viewer-app.ts"></script>
   </body>
 </html>

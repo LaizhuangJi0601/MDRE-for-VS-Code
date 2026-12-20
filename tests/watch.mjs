@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../VscodeExtension');
 const source = path.join(root, 'src/ui/shell.ts');
 const original = await readFile(source, 'utf8');
 const child = spawn(process.execPath, [path.join(root, 'scripts/build.mjs'), '--watch'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });

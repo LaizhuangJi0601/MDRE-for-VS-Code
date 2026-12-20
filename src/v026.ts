@@ -4,12 +4,14 @@ import { staticHtml } from './export';
 import { resolveImage } from './assets';
 import type { Workspace } from './session';
 
-export function setupReadingWidth(paper: {enabled: boolean}, fail: (reason: unknown) => void) {
+// v0.3.3 需求 6：visible 由调用方提供，A4 模式、欢迎页或无文档时隐藏页宽滑条
+// （CSS 另有 html:not([data-doc-kind=markdown]) 兜底，两处任一变化都能立即生效）。
+export function setupReadingWidth(paper: {enabled: boolean}, fail: (reason: unknown) => void, visible: () => boolean = () => true) {
   const holder = document.createElement('label'); holder.id = 'reading-width'; holder.title = '非 A4 模式下的正文宽度，仅影响屏幕阅读';
   holder.innerHTML = '页宽 <input type="range" min="60" max="100" step="1" aria-label="渲染页宽"><output></output>';
   document.getElementById('status-spacer')!.after(holder);
   const slider = holder.querySelector('input')!, output = holder.querySelector('output')!;
-  const paint = (width: number) => { slider.value = String(width); slider.style.setProperty("--range-fill", `${(width-60)/40*100}%`); output.value = `${width}%`; document.documentElement.style.setProperty('--reading-width', `${width}%`); holder.hidden = paper.enabled; };
+  const paint = (width: number) => { slider.value = String(width); slider.style.setProperty("--range-fill", `${(width-60)/40*100}%`); output.value = `${width}%`; document.documentElement.style.setProperty('--reading-width', `${width}%`); holder.hidden = paper.enabled || !visible(); };
   paint(settings().render_width);
   slider.oninput = () => paint(Number(slider.value));
   slider.onchange = () => { void saveSettings({render_width:Number(slider.value)}).catch(fail); };

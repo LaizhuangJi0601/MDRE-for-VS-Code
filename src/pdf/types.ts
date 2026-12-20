@@ -29,6 +29,68 @@ export type PdfAssetUrls = {
   cMap: string;
   /** URL of the `standard_fonts/` directory (trailing slash optional). */
   standardFonts: string;
+  /** Optional ready-worker factory for the VS Code webview (cross-origin worker fix). */
+  createWorker?: () => Promise<Worker | null>;
+};
+
+/**
+ * Layout of the continuous page column.
+ *
+ * - `single`: one page per row (default, matches the original viewer).
+ * - `spread`: two pages side by side per row, still one continuous scroller.
+ */
+export type PdfViewMode = 'single' | 'spread';
+
+/**
+ * Active pointer tool of the page area.
+ *
+ * - `select`: text selection (default). Clicking and dragging selects text.
+ * - `hand`: pan tool. Dragging anywhere on the page area scrolls the viewer.
+ */
+export type PdfViewerTool = 'select' | 'hand';
+
+/**
+ * Zoom values selectable through the zoom preset dropdown.
+ *
+ * - `'fit-width'` / `'fit-page'`: computed from the viewer size.
+ * - `'actual'`: 100%.
+ * - A number: zoom percentage (for example `75` means 75%).
+ */
+export type PdfZoomPreset = 'fit-width' | 'fit-page' | 'actual' | number;
+
+/**
+ * Labels of the viewer tools (toolbar + context menu).
+ *
+ * The viewer picks built in Chinese defaults when the document language
+ * starts with `zh` and English defaults otherwise. Hosts can override every
+ * value with `PdfViewer.setToolsLabels()`.
+ */
+export type PdfToolsLabels = {
+  /** Accessible name of the floating tools group. */
+  toolbar: string;
+  /** Accessible name of the zoom preset dropdown. */
+  zoomPreset: string;
+  /** Label of the "current zoom is not a preset" option. */
+  presetCustom: string;
+  presetFitWidth: string;
+  presetFitPage: string;
+  presetActual: string;
+  /** Accessible name of the single / two page layout toggle. */
+  viewMode: string;
+  viewSingle: string;
+  viewSpread: string;
+  /** Accessible name of the pointer tool group. */
+  tool: string;
+  toolSelect: string;
+  toolHand: string;
+  /** Accessible name of the context menu. */
+  menu: string;
+  menuCopy: string;
+  menuSelectAllPage: string;
+  menuCopyPage: string;
+  menuCopyDocument: string;
+  /** Shortcut hint shown next to "copy selected text". */
+  shortcutCopy: string;
 };
 
 export type PdfViewerCallbacks = {
@@ -36,6 +98,10 @@ export type PdfViewerCallbacks = {
   onPageChange?(page: number, pages: number): void;
   /** Zoom factor changed (0.1 - 4). 1 means 100%. */
   onZoomChange?(zoom: number): void;
+  /** Single / two page layout changed. */
+  onViewModeChange?(mode: PdfViewMode): void;
+  /** Pointer tool changed to text selection or hand tool. */
+  onToolChange?(tool: PdfViewerTool): void;
   /** A document finished loading and the first page layout is ready. */
   onDocumentReady?(info: { pages: number }): void;
   /**
@@ -52,6 +118,30 @@ export type PdfOpenOptions = {
   page?: number;
   /** Initial zoom factor (0.1 - 4, clamped). Defaults to the last zoom. */
   zoom?: number;
+};
+
+/**
+ * Viewer construction options.
+ *
+ * - `toolbarHost`: when set, the toolbar controls are created inside this host
+ *   element (class `mdre-pdf-toolbar`) instead of the floating HUD
+ *   (`.mdre-pdf-hud`), so a host page can put the PDF tools in its own editor
+ *   bar. The floating HUD is then never created.
+ */
+export type PdfViewerOptions = {
+  toolbarHost?: HTMLElement;
+};
+
+/**
+ * Result of a full text search (`PdfViewer.findText` and navigation helpers).
+ *
+ * `total` is the number of matches (capped, see `MAX_FIND_RESULTS`) and
+ * `index` is the 1-based position of the current match; `index` is 0 when
+ * there is no match or no active one.
+ */
+export type PdfFindState = {
+  total: number;
+  index: number;
 };
 
 export type PdfErrorCode =

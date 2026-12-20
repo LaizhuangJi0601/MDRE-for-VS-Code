@@ -4,13 +4,14 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist/webview');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../VscodeExtension/dist/webview');
 const mock = `
 let text = '# 双栏编辑验收\\n\\n正文内容\\n\\n| A | B |\\n| --- | --- |\\n| 一 | 二 |\\n\\n公式 $x^2$\\n';
 let version = 1, savedText = text, history = [], future = [], state;
 let settings = JSON.parse(localStorage.getItem('mdre-test-settings') || '{}');
 const snapshot = () => ({ text, version, dirty:text !== savedText, savedText, path:'D:/example/document.md', title:'document.md' });
-window.testHost = { snapshot, external(value) { text = value; version++; window.postMessage({type:'document',document:snapshot()}, '*'); } };
+// v0.3.3：外部修改与本地未提交编辑并发时的重渲染回归测试用；默认 0ms。
+window.testHost = { snapshot, external(value) { text = value; version++; window.postMessage({type:'document',document:snapshot()}, '*'); }, delayEdits: 0 };
 window.addEventListener('storage',event=>{if(event.key==='mdre-test-settings'){settings=JSON.parse(event.newValue||'{}');window.postMessage({type:'settings-changed'},'*');}});
 window.acquireVsCodeApi = () => ({ getState: () => state, setState: value => state = value, postMessage: message => {
   if(message.type === 'reload-ready') { window.testReloaded = true; return; }
@@ -48,7 +49,7 @@ window.acquireVsCodeApi = () => ({ getState: () => state, setState: value => sta
       default: value = null;
     }
   } catch(reason) { error=String(reason); }
-  setTimeout(() => window.postMessage({type:'rpc-result',id:message.id,value,error}, '*'), message.command === 'save' ? window.testSaveDelay ?? 0 : 0);
+  setTimeout(() => window.postMessage({type:'rpc-result',id:message.id,value,error}, '*'), message.command === 'save' ? window.testSaveDelay ?? 0 : message.command === 'edit' ? (window.testHost?.delayEdits ?? 0) : 0);
 } });
 `;
 export async function preview(port = 0, directory = root, injectMock = true) {

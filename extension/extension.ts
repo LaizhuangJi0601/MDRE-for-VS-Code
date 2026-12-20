@@ -1,7 +1,6 @@
 import {translate} from '../src/i18n/strings';
 let hostLanguage='zh-CN';
 const ui=(text:string)=>translate(text,hostLanguage);
-import { detectPandoc, convertWord } from './pandoc';
 import * as vscode from 'vscode';
 import { readFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
@@ -9,50 +8,88 @@ import path from 'node:path';
 import { pdfBytes } from './pdf';
 import { absoluteImagePath } from '../src/image-path';
 import { readImage, clipboardImagePaths } from './image-files';
-import { listSystemFonts } from './fonts';
-import { registerAuxView, openAuxDocument } from './aux-view';
+import { registerAuxView, openAuxDocument, auxKindFor } from './aux-view';
+import { registerTableView, isTableDocumentPath, TABLE_VIEW_TYPE } from './table-view';
+import { registerTexCommands } from './tex';
+import { configurationValue, id, registerCommandWithAliases } from './brand';
+import {
+  handleSettingsCommand, queueSettings, settleSettingsWrites, type SettingsCommandContext,
+} from './settings-commands';
+import { openSettingsPanel, closeSettingsPanel, updateSettingsPanelTitle } from './settings-panel';
+import { registerDefaultAssociations, registerAssociationCommands } from './associations';
+import { cleanupStaleConversions } from './office-convert';
+import { createExternalTextSync, type ExternalTextSync } from './external-sync';
 
-const viewType = 'mdre.editor';
-// v0.3.0：插件内直接打开多种文档：md 走 MDRE 双栏编辑器，pdf/docx 走 MDRE 只读查看器，txt/代码交给 VS Code 原生编辑器。
+const viewType = id('editor');
+// v0.3.1：md 使用 MDRE 双栏编辑器；pdf/docx/图片/XLSX/Notebook/音视频使用 MDRE 只读查看器；
+// csv/tsv/tab 使用 MDRE 可编辑表格（mdre.table）；html/htm 与 txt/代码交给 VS Code 原生编辑器；
+// tex/latex 使用原生编辑器 + mdre.compileTex 本机编译命令。
 const MD_EXTENSIONS = new Set(['.md', '.markdown']);
-const AUX_EXTENSIONS = new Set(['.pdf', '.docx', '.doc']);
 const OPEN_FILTERS = {
-  '支持的文档': ['md', 'markdown', 'txt', 'pdf', 'docx', 'doc', 'py', 'js', 'mjs', 'cjs', 'ts', 'tsx', 'json', 'jsonc', 'yaml', 'yml', 'toml', 'ini', 'c', 'h', 'cpp', 'hpp', 'cc', 'cs', 'java', 'kt', 'swift', 'go', 'rs', 'rb', 'php', 'lua', 'pl', 'sh', 'bash', 'ps1', 'bat', 'cmd', 'sql', 'html', 'css', 'scss', 'less', 'xml', 'svg', 'tex', 'r', 'm', 'jl', 'dart', 'vue', 'svelte', 'diff', 'log'],
+  '支持的文档': ['md', 'markdown', 'txt', 'pdf', 'docx', 'doc', 'pptx', 'ppt', 'png', 'jpg', 'jpeg', 'jpe', 'webp', 'gif', 'bmp', 'ico', 'svg', 'xlsx', 'xlsm', 'ipynb', 'mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac', 'mp4', 'webm', 'm4v', 'mov', 'csv', 'tsv', 'tab', 'html', 'htm', 'tex', 'latex', 'py', 'js', 'mjs', 'cjs', 'ts', 'tsx', 'json', 'jsonc', 'yaml', 'yml', 'toml', 'ini', 'c', 'h', 'cpp', 'hpp', 'cc', 'cs', 'java', 'kt', 'swift', 'go', 'rs', 'rb', 'php', 'lua', 'pl', 'sh', 'bash', 'ps1', 'bat', 'cmd', 'sql', 'css', 'scss', 'less', 'xml', 'r', 'm', 'jl', 'dart', 'vue', 'svelte', 'diff', 'log'],
   '所有文件': ['*'],
 };
+/** 文件对话框的筛选项名称按宿主界面语言本地化。 */
+const openFilters = () => ({ [ui('支持的文档')]: OPEN_FILTERS['支持的文档'], [ui('所有文件')]: OPEN_FILTERS['所有文件'] });
 async function openAnyDocument(uri: vscode.Uri): Promise<void> {
+  if (auxKindFor(uri.fsPath)) { await openAuxDocument(uri); return; }
   const extension = path.extname(uri.fsPath).toLowerCase();
-  if (AUX_EXTENSIONS.has(extension)) { await openAuxDocument(uri); return; }
   if (MD_EXTENSIONS.has(extension)) { await vscode.commands.executeCommand('vscode.openWith', uri, viewType); return; }
+  if (isTableDocumentPath(uri.fsPath)) { await vscode.commands.executeCommand('vscode.openWith', uri, TABLE_VIEW_TYPE); return; }
   await vscode.commands.executeCommand('vscode.open', uri);
 }
-type PanelRecord = { document: vscode.TextDocument; panel: vscode.WebviewPanel; editing: boolean; savedText: string };
+type PanelRecord = { document: vscode.TextDocument; panel: vscode.WebviewPanel; editing: boolean; applying: boolean; savedText: string };
 type SettingsDraft = {patch: Record<string,unknown>; values: Record<string,string>; valid:boolean};
-let activeProvider: MDREProvider | undefined;
-export async function deactivate() { await activeProvider?.shutdownSettings(); }
+let activeProvider: MarkFlowProvider | undefined;
+export async function deactivate() { await activeProvider?.shutdownSettings(); activeProvider?.dispose(); }
 
 export async function activate(context: vscode.ExtensionContext) {
+  // 内部 globalState 键沿用 mdre.*，避免升级后丢失用户设置与界面状态。
   hostLanguage=context.globalState.get<Record<string,string>>('mdre.settings',{}).language??'zh-CN';
-  const provider = new MDREProvider(context);
+  const provider = new MarkFlowProvider(context);
   activeProvider=provider;
   await provider.recoverSettingsDraft();
   context.subscriptions.push(vscode.window.registerCustomEditorProvider(viewType, provider, {
     webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: false,
   }));
-  registerAuxView(context, () => context.globalState.get<Record<string, string>>('mdre.settings', {}).language ?? 'zh-CN');
-  context.subscriptions.push(vscode.commands.registerCommand('mdre.open', async (uri?: vscode.Uri) => {
+  registerAuxView(context, () => hostLanguage);
+  for (const disposable of registerTableView(context, () => hostLanguage).disposables) context.subscriptions.push(disposable);
+  for (const disposable of registerTexCommands(context)) context.subscriptions.push(disposable);
+  // v0.3.3 需求 3：独立的设置页 webview 面板（单例）；aux / 表格查看器的设置入口也走这个命令。
+  context.subscriptions.push(...registerCommandWithAliases('openSettings', () => openSettingsPanel(context, provider.settingsCommandContext)));
+  context.subscriptions.push(...registerAssociationCommands(context));
+  // v0.3.3 需求 5：激活时幂等补充默认文件关联（每版本一次，可在设置中关闭）。
+  try { await registerDefaultAssociations(context); } catch (reason) { console.warn('[markflow] 默认文件关联注册失败', reason); }
+  // v0.3.3 需求 4：清理上次运行遗留超过 24 小时的 Office 转换临时目录。
+  void cleanupStaleConversions(context);
+  context.subscriptions.push(...registerCommandWithAliases('open', async (uri?: vscode.Uri) => {
     const target = uri ?? vscode.window.activeTextEditor?.document.uri ?? provider.activeDocument?.uri;
     if (target) await openAnyDocument(target);
     else {
-      const selected = await vscode.window.showOpenDialog({ canSelectMany: false, filters: OPEN_FILTERS });
+      const selected = await vscode.window.showOpenDialog({ canSelectMany: false, filters: openFilters() });
       if (selected?.[0]) await openAnyDocument(selected[0]);
     }
   }));
-  context.subscriptions.push(vscode.commands.registerCommand('mdre.new', () => provider.newDocument()));
-  context.subscriptions.push(vscode.commands.registerCommand('mdre.reloadEditor', () => provider.requestReload()));
+  // v0.3.2：资源管理器右键可直接以只读查看器打开 PDF/Word/图片/表格/Notebook/音视频，
+  // 不依赖默认编辑器关联，也不会把 VS Code 内置的图片等默认编辑器改掉。
+  context.subscriptions.push(vscode.commands.registerCommand(id('openViewer'), async (uri?: vscode.Uri) => {
+    if (!uri) return;
+    if (auxKindFor(uri.fsPath)) await openAuxDocument(uri);
+    else await openAnyDocument(uri);
+  }));
+  context.subscriptions.push(...registerCommandWithAliases('new', () => provider.newDocument()));
+  context.subscriptions.push(...registerCommandWithAliases('reloadEditor', () => provider.requestReload()));
   for (const command of ['save', 'undo', 'redo'])
-    context.subscriptions.push(vscode.commands.registerCommand(`mdre.${command}`, () => provider.requestCommand(command)));
+    context.subscriptions.push(...registerCommandWithAliases(command, () => provider.requestCommand(command)));
   context.subscriptions.push(vscode.workspace.onDidChangeTextDocument(event => provider.changed(event.document)));
+  // v0.3.2：外部程序修改 Markdown 时主动重读磁盘并写回文档，避免 webview 收到旧状态后空白。
+  // v0.3.3：改为 external-sync 同步器（编码感知、防抖串行、保存后发 external:true 消息）。
+  const markdownWatcher = vscode.workspace.createFileSystemWatcher('**/*.{md,markdown}');
+  context.subscriptions.push(
+    markdownWatcher,
+    markdownWatcher.onDidChange(uri => void provider.externalChanged(uri)),
+    markdownWatcher.onDidDelete(uri => provider.externalDeleted(uri)),
+  );
   context.subscriptions.push(vscode.workspace.onDidSaveTextDocument(document => provider.saved(document)));
   if (context.extensionMode === vscode.ExtensionMode.Development) {
     const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(context.extensionUri, 'dist/webview/.ready'));
@@ -60,15 +97,13 @@ export async function activate(context: vscode.ExtensionContext) {
   }
 }
 
-export class MDREProvider implements vscode.CustomTextEditorProvider {
+export class MarkFlowProvider implements vscode.CustomTextEditorProvider {
   private records = new Set<PanelRecord>();
-  private settingsWrites: Promise<unknown> = Promise.resolve();
   private shuttingDown=false;
-  private queueSettings<T>(operation:()=>Promise<T>):Promise<T> {
-    const result=this.settingsWrites.then(operation);this.settingsWrites=result.catch(()=>{});return result;
-  }
+  private readonly externalSync: ExternalTextSync;
+  private readonly settingsContext: SettingsCommandContext;
   async recoverSettingsDraft() {
-    await this.queueSettings(async()=>{
+    await queueSettings(async()=>{
       const draft=this.context.globalState.get<SettingsDraft>('mdre.settingsDraft');
       if(!draft?.valid)return;
       const current=this.context.globalState.get<Record<string,unknown>>('mdre.settings',{});
@@ -76,15 +111,53 @@ export class MDREProvider implements vscode.CustomTextEditorProvider {
       await this.context.globalState.update('mdre.settingsDraft',undefined);
     });
   }
-  async shutdownSettings() { this.shuttingDown=true; await this.settingsWrites;await this.recoverSettingsDraft(); }
-  constructor(private context: vscode.ExtensionContext) {}
+  async shutdownSettings() { this.shuttingDown=true; await settleSettingsWrites(); await this.recoverSettingsDraft(); }
+  constructor(private context: vscode.ExtensionContext) {
+    // v0.3.3 需求 8：外部修改同步器（编码感知 / 防抖串行 / 保存后发 external:true）。
+    this.externalSync = createExternalTextSync({
+      language: () => hostLanguage,
+      getRecords: () => [...this.records].map(record => ({ document: record.document, kind: 'document' as const })),
+      postDocument: (document, external) => this.postExternalDocument(document, external),
+      log: (message, reason) => console.warn(`[markflow] ${message}`, reason),
+      notify: message => void vscode.window.showWarningMessage(message),
+      beforeApply: document => this.setApplying(document, true),
+      afterApply: document => this.setApplying(document, false),
+    });
+    // v0.3.3 需求 3：设置命令与设置页面板共用的上下文。
+    this.settingsContext = {
+      context,
+      language: () => hostLanguage,
+      ui: (text: string) => translate(text, hostLanguage),
+      onWritten: (settings, source) => this.settingsWritten(settings, source),
+      closeSettings: () => closeSettingsPanel(),
+      registerAssociations: async () => (await registerDefaultAssociations(context, { force: true })).message,
+    };
+  }
+  /** 设置页（settings-panel.ts）复用同一套 RPC 命令上下文。 */
+  get settingsCommandContext(): SettingsCommandContext { return this.settingsContext; }
+  private settingsWritten(settings: Record<string, unknown>, source?: unknown) {
+    hostLanguage = typeof settings.language === 'string' ? settings.language : hostLanguage;
+    for (const record of this.records) if (record !== source) void record.panel.webview.postMessage({ type: 'settings-changed' });
+    updateSettingsPanelTitle(hostLanguage);
+  }
+  private setApplying(document: vscode.TextDocument, applying: boolean) {
+    for (const record of this.records)
+      if (record.document.uri.toString() === document.uri.toString()) record.applying = applying;
+  }
+  private postExternalDocument(document: vscode.TextDocument, external: boolean) {
+    for (const record of this.records) {
+      if (record.document.uri.toString() !== document.uri.toString()) continue;
+      record.savedText = document.getText();
+      void record.panel.webview.postMessage({ type: 'document', document: { ...this.state(record), external: external || undefined } });
+    }
+  }
   get activeDocument() { return [...this.records].find(record => record.panel.active)?.document; }
   async newDocument() {
     const document = await vscode.workspace.openTextDocument({ language: 'markdown', content: '' });
     await vscode.commands.executeCommand('vscode.openWith', document.uri, viewType);
   }
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel) {
-    const record: PanelRecord = { document, panel, editing: false, savedText: document.getText() };
+    const record: PanelRecord = { document, panel, editing: false, applying: false, savedText: document.getText() };
     this.records.add(record);
     this.prepare(panel, document);
     const listener = panel.webview.onDidReceiveMessage(async message => {
@@ -99,8 +172,8 @@ export class MDREProvider implements vscode.CustomTextEditorProvider {
     });
     panel.onDidDispose(() => { listener.dispose(); this.records.delete(record); });
   }
-  // v0.2.7 需求 3：设置不再创建 VS Code 面板/标签页，
-  // 改由编辑器 webview 内的浮层弹窗显示（与桌面版观感一致）；宿主只保留设置读写与字体枚举 RPC。
+  // 编辑器 webview（index.html）：设置默认仍以浮层弹窗显示（与桌面版观感一致）；
+  // v0.3.3 起独立设置页面板见 settings-panel.ts（mdre.openSettings）。
   private prepare(panel: vscode.WebviewPanel, document: vscode.TextDocument, entry='index.html') {
     const folder = vscode.Uri.joinPath(document.uri, '..');
     panel.webview.options = {
@@ -126,15 +199,21 @@ export class MDREProvider implements vscode.CustomTextEditorProvider {
       title: document.isUntitled ? ui('未命名.md') : path.basename(document.uri.fsPath) };
   }
   changed(document: vscode.TextDocument) {
-    for (const record of this.records) if (record.document.uri.toString() === document.uri.toString() && !record.editing)
+    for (const record of this.records) if (record.document.uri.toString() === document.uri.toString() && !record.editing && !record.applying)
       void record.panel.webview.postMessage({ type: 'document', document: this.state(record) });
   }
   saved(document: vscode.TextDocument) {
-    for (const record of this.records) if (record.document.uri.toString() === document.uri.toString()) {
+    for (const record of this.records) if (record.document.uri.toString() === document.uri.toString() && !record.applying) {
       record.savedText = document.getText();
       void record.panel.webview.postMessage({ type: 'document', document: this.state(record) });
     }
   }
+  /** 扩展停用时释放外部修改同步器（清除防抖计时器）。 */
+  dispose() { this.externalSync.dispose(); }
+  /** v0.3.3：delegate 到 external-sync（编码感知、防抖串行、保存后发 external:true）。 */
+  async externalChanged(uri: vscode.Uri): Promise<void> { return this.externalSync.externalChanged(uri); }
+  externalDeleted(uri: vscode.Uri): void { this.externalSync.externalDeleted(uri); }
+
   requestReload() { for (const record of this.records) void record.panel.webview.postMessage({ type: 'reload' }); }
   requestCommand(command: string) {
     const record = [...this.records].find(item => item.panel.active);
@@ -167,7 +246,7 @@ export class MDREProvider implements vscode.CustomTextEditorProvider {
       case 'close': record.panel.reveal(); await vscode.commands.executeCommand('workbench.action.closeActiveEditor'); return null;
       case 'new': await this.newDocument(); return null;
       case 'open': {
-        const picked = await vscode.window.showOpenDialog({ canSelectMany: false, filters: OPEN_FILTERS });
+        const picked = await vscode.window.showOpenDialog({ canSelectMany: false, filters: openFilters() });
         if (picked?.[0]) await openAnyDocument(picked[0]);
         return null;
       }
@@ -177,60 +256,18 @@ export class MDREProvider implements vscode.CustomTextEditorProvider {
         await vscode.window.showTextDocument(draft, { preview: false, preserveFocus: true });
         return null;
       }
-      case 'detect_pandoc': return detectPandoc(String(args.tool ?? ''));
-      case 'word_convert': return convertWord(args);
-      case 'pick_word': {
-        const kind=args.kind;if(!['pandoc','reference','import'].includes(kind))throw new Error(ui('选择类型无效。'));
-        return (await vscode.window.showOpenDialog({canSelectMany:false,title:kind==='pandoc'?ui('选择 Pandoc 程序'):ui('选择 Word 文档'),filters:kind==='pandoc'?(process.platform==='win32'?{Pandoc:['exe']}:undefined):{Word:['docx']}}))?.[0].fsPath ?? null;
-      }
+      case 'open_folder': await vscode.commands.executeCommand('vscode.openFolder'); return null;
       case 'open_path': {
         if(typeof args.path!=='string' || !path.isAbsolute(args.path))throw new Error(ui('需要绝对文件路径。'));
         await openAnyDocument(vscode.Uri.file(args.path));return null;
       }
-      case 'read_settings': return this.context.globalState.get('mdre.settings', {});
-      case 'write_settings':
-        hostLanguage=args.settings?.language??hostLanguage; {
-        await this.queueSettings(async()=>{
-          const current=this.context.globalState.get<Record<string,any>>('mdre.settings',{}),patch=args.patch ?? args.settings;
-          const next={...current,...patch};if(patch.reading_positions)next.reading_positions={...current.reading_positions,...patch.reading_positions};
-          await this.context.globalState.update('mdre.settings',next);
-          // 保存成功后草稿已无意义；清理后重启不会再把旧草稿合并进设置。
-          await this.context.globalState.update('mdre.settingsDraft',undefined);
-        });
-        for(const item of this.records)if(item!==record)void item.panel.webview.postMessage({type:'settings-changed'});return null;
-      }
-      // v0.2.7 需求 3：设置改为编辑器 webview 内的浮层弹窗，草稿与界面状态由编辑器面板 RPC 处理。
-      case 'settings_draft': {
-        const draft=args.draft as SettingsDraft|null;
-        if(draft==null){await this.queueSettings(async()=>{await this.context.globalState.update('mdre.settingsDraft',undefined);});return null;}
-        if(typeof draft.valid!=='boolean'||!draft.patch||!draft.values||JSON.stringify(draft).length>65536)throw new Error(ui('设置草稿无效。'));
-        await this.queueSettings(async()=>{await this.context.globalState.update('mdre.settingsDraft',draft);});
-        return null;
-      }
-      case 'read_settings_draft': return this.context.globalState.get('mdre.settingsDraft',null);
-      case 'close_settings': return null;
-      case 'list_system_fonts': return listSystemFonts();
-      case 'read_ui_state': {
-        const key=args.key;
-        if(typeof key!=='string'||key.length>200)throw new Error(ui('界面状态键无效。'));
-        return this.context.globalState.get(`mdre.ui.${key}`,null);
-      }
-      case 'write_ui_state': {
-        const key=args.key;
-        if(typeof key!=='string'||key.length>200)throw new Error(ui('界面状态键无效。'));
-        const value=args.value??undefined;
-        if(value!==undefined&&JSON.stringify(value).length>4096)throw new Error(ui('界面状态过大。'));
-        await this.queueSettings(async()=>{await this.context.globalState.update(`mdre.ui.${key}`,value);});
-        return null;
-      }
-      case 'open_settings_window': throw new Error(ui('设置已在编辑器内以弹窗打开。'));
+      // v0.3.3：aux / 表格查看器的设置入口 → 打开（或聚焦）独立设置页面板。
+      case 'open_settings': await vscode.commands.executeCommand(id('openSettings')); return null;
+      // 设置相关命令统一委托 settings-commands.ts（与设置页面板共用同一实现）。
       case 'clipboard_read': return vscode.env.clipboard.readText();
       case 'clipboard_write':
         if (typeof args.text !== 'string') throw new Error(ui('剪贴板内容无效。'));
         await vscode.env.clipboard.writeText(args.text); return null;
-      case 'open_external':
-        if (typeof args.url !== 'string' || !/^(https?:|mailto:)/i.test(args.url)) throw new Error(ui('链接协议不受支持。'));
-        await vscode.env.openExternal(vscode.Uri.parse(args.url)); return null;
       case 'reveal_document': await vscode.commands.executeCommand('revealFileInOS', document.uri); return null;
       // 0.2.5：图片管理双击图片名称时在资源管理器中打开图片所在目录。
       case 'reveal_path': {
@@ -260,8 +297,6 @@ export class MDREProvider implements vscode.CustomTextEditorProvider {
         await vscode.workspace.fs.writeFile(vscode.Uri.file(target), bytes);
         return target;
       }
-      case 'open_settings_directory': await vscode.commands.executeCommand('workbench.action.openSettings', 'MDRE'); return ui('VS Code 设置');
-      case 'register_file_association': throw new Error(ui('请通过 VS Code 的“重新打开编辑器方式”设置 Markdown 默认编辑器。'));
       case 'pick_export': {
         if (!['html','pdf','docx','md'].includes(args.format) || typeof args.suggested!=='string') throw new Error(ui('导出格式无效。'));
         const defaultUri=document.isUntitled ? undefined : vscode.Uri.joinPath(document.uri,'..',path.basename(args.suggested));
@@ -274,7 +309,7 @@ export class MDREProvider implements vscode.CustomTextEditorProvider {
       case 'export_pdf': {
         if (typeof args.path!=='string' || !path.isAbsolute(args.path) || !/\.pdf$/i.test(args.path) || typeof args.html!=='string') throw new Error(ui('PDF 导出参数无效。'));
         if (args.layout !== undefined && !['paged', 'long'].includes(args.layout)) throw new Error(ui('PDF 页面方式无效。'));
-        const bytes=await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,title:ui('MDRE：正在导出 PDF')},()=>pdfBytes(args.html,vscode.workspace.getConfiguration('mdre.pdf').get<string>('browserPath'),args.layout ?? 'paged'));
+        const bytes=await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,title:ui('MDRE：正在导出 PDF')},()=>pdfBytes(args.html,configurationValue<string>('pdf','browserPath',''),args.layout ?? 'paged',hostLanguage));
         await vscode.workspace.fs.writeFile(vscode.Uri.file(args.path),bytes);
         return {path:args.path,bytes:bytes.length,engine:ui('Chromium / 系统浏览器')};
       }
@@ -283,19 +318,19 @@ export class MDREProvider implements vscode.CustomTextEditorProvider {
       case 'read_binary': {
         const absolute = typeof args.path === 'string' ? absoluteImagePath(args.path) : null;
         if (!absolute) throw new Error(ui('图片需要绝对文件路径。'));
-        return readImage(vscode.Uri.file(absolute));
+        return readImage(vscode.Uri.file(absolute), hostLanguage);
       }
       case 'read_image': {
         if (typeof args.resourceRoot !== 'string' || typeof args.relative !== 'string') throw new Error(ui('图片资源路径无效。'));
         const name = args.relative.replace(/^assets\//, '');
         if (!name || /[\\/]/.test(name) || name === '..') throw new Error(ui('恢复区图片只允许扁平文件名。'));
-        return readImage(vscode.Uri.joinPath(vscode.Uri.file(args.resourceRoot), name));
+        return readImage(vscode.Uri.joinPath(vscode.Uri.file(args.resourceRoot), name), hostLanguage);
       }
       case 'read_document_image': {
         if (typeof args.relative !== 'string') throw new Error(ui('图片路径无效。'));
         // 前端已按 Markdown URI 解码一次，保留真实文件名中的百分号。
         const uri = vscode.Uri.joinPath(document.uri, '..', args.relative);
-        return readImage(uri);
+        return readImage(uri, hostLanguage);
       }
       case 'save_image': {
         const request = args.request;
@@ -315,10 +350,15 @@ export class MDREProvider implements vscode.CustomTextEditorProvider {
         try { return await store(vscode.Uri.joinPath(this.context.globalStorageUri, 'images'), false); }
         catch (primary) {
           const directory = document.isUntitled ? vscode.Uri.joinPath(this.context.globalStorageUri, 'recovery', String(request.docId), 'assets') : vscode.Uri.joinPath(document.uri, '..', 'assets');
-          try { return await store(directory, true); } catch (fallback) { throw new Error(`持久图片目录写入失败：${primary}；assets 兜底失败：${fallback}`); }
+          try { return await store(directory, true); } catch (fallback) { throw new Error(ui(`持久图片目录写入失败：${primary}；assets 兜底失败：${fallback}`)); }
         }
       }
-      default: throw new Error(`插件版暂不支持此操作：${command}`);
+      // 设置相关命令（read/write_settings、settings_draft、ui_state、字体、Pandoc、文件关联、
+      // open_external、close_settings、open_settings_window 等）与设置页面板共用同一实现。
+      default: return handleSettingsCommand(this.settingsContext, command, args, record);
     }
   }
 }
+
+/** 0.3.1 之前的类名，保留给插件宿主测试与旧脚本导入（内部标识，不属于对外 ID）。 */
+export { MarkFlowProvider as MDREProvider };

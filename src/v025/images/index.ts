@@ -245,6 +245,25 @@ function refresh(force = false) {
   if (panel.view.hidden && !force) { dirty = true; return; }
   dirty = false;
   const doc = env().workspace?.active;
+  const bridge = (window as unknown as { mdre?: { texImageRows?: () => { index: number; name: string; displayPath: string; raw: string; resolved: string; exists: boolean }[]; texImageJump?: (index: number) => void; texImageOpen?: (index: number) => void } }).mdre;
+  if (doc?.kind === 'tex' && bridge?.texImageRows) {
+    const images = bridge.texImageRows();
+    const rows = images.map(image => {
+      const row = document.createElement('button'); row.type = 'button'; row.className = 'image-row';
+      row.title = `${image.name}\n${image.displayPath}`;
+      const name = document.createElement('span'); name.className = 'image-name'; name.textContent = image.name;
+      const path = document.createElement('span'); path.className = 'image-path'; path.textContent = image.displayPath;
+      row.append(name, path);
+      row.addEventListener('click', () => bridge.texImageJump?.(image.index));
+      name.addEventListener('dblclick', event => { event.preventDefault(); event.stopPropagation(); bridge.texImageOpen?.(image.index); });
+      return row;
+    });
+    panel.list.replaceChildren(...rows);
+    panel.empty.hidden = rows.length > 0;
+    panel.empty.textContent = '当前 TeX 文档没有引用图片';
+    panel.list.hidden = rows.length === 0;
+    return;
+  }
   const references = doc ? collectImageReferences(doc) : [];
   const scrollTop = panel.list.scrollTop;
   panel.list.replaceChildren(...references.map((reference, index) => createRow(reference, index)));

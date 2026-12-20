@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import fitz
 
-root = Path(__file__).resolve().parents[1] / 'output' / 'pdf'
+root = Path(__file__).resolve().parents[2] / 'output' / 'pdf'
 reports = []
 for name in ['plugin.pdf', 'vscode-host.pdf', 'desktop.pdf']:
     doc = fitz.open(root / name)

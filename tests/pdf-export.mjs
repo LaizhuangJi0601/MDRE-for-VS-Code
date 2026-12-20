@@ -1,7 +1,7 @@
 // 用途：pdf-export 的插件宿主／界面验证。
 import { chromium } from 'playwright';
 import {createRequire as testRequire} from 'node:module';
-const {build}=testRequire(new URL('../package.json',import.meta.url))('esbuild');
+const {build}=testRequire(new URL('../../VscodeExtension/package.json',import.meta.url))('esbuild');
 import { createRequire } from 'node:module';
 import { mkdir,writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import { preview } from './preview.mjs';
 
 const output='output/pdf';await mkdir(output,{recursive:true});
 await build({entryPoints:['extension/pdf.ts'],outfile:'out/pdf-test.cjs',bundle:true,platform:'node',format:'cjs',external:['./pdf-engine']});
-const {pdfBytes}=createRequire(import.meta.url)('../out/pdf-test.cjs');
+const {pdfBytes}=createRequire(import.meta.url)('../../VscodeExtension/out/pdf-test.cjs');
 const formula=String.raw`\begin{aligned}
 H_{u,s,n',m',n,m}^{k,p}(t)&=\sqrt{P_{n',m',n,m}^{k,p}}\left[\begin{matrix}F_{rx,u,\theta}(\theta_{rx,n',m',ZOA}^{k,p},\phi_{rx,n',m',AOA}^{k,p})\\F_{rx,u,\phi}(\theta_{rx,n',m',ZOA}^{k,p},\phi_{rx,n',m',AOA}^{k,p})\end{matrix}\right]^{\mathrm T}\\
 &\quad\frac{CPM_{rx,n',m'}^{k,p}\,CPM_{n',m',n,m}^{k,p}\,CPM_{tx,n,m}^{k,p}}{\sqrt{(\lvert d^{\theta\theta}\rvert^2+\lvert d^{\phi\phi}\rvert^2)/2}}\left[\begin{matrix}F_{tx,s,\theta}(\theta_{tx,n,m,ZOD}^{k,p},\phi_{tx,n,m,AOD}^{k,p})\\F_{tx,s,\phi}(\theta_{tx,n,m,ZOD}^{k,p},\phi_{tx,n,m,AOD}^{k,p})\end{matrix}\right]\\

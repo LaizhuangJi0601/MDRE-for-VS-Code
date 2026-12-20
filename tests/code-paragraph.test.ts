@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Transform } from 'prosemirror-transform';
-import { DocumentSession } from '../src/session';
-import { parse, semantics } from '../src/model';
-import { convertBlock, deleteBlock } from '../src/blocks';
-import { renderedEdit, type Patch } from '../src/edits';
+import { DocumentSession } from '../../VscodeExtension/src/session';
+import { parse, semantics } from '../../VscodeExtension/src/model';
+import { convertBlock, deleteBlock } from '../../VscodeExtension/src/blocks';
+import { renderedEdit, type Patch } from '../../VscodeExtension/src/edits';
 
 const cases = [
   '', '正文', '正文\n', '正文\r\n', '\uFEFF正文',

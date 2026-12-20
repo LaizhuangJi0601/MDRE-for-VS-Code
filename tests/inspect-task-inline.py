@@ -2,7 +2,7 @@
 from pathlib import Path
 import fitz
 
-root = Path(__file__).resolve().parents[1] / 'output' / 'pdf'
+root = Path(__file__).resolve().parents[2] / 'output' / 'pdf'
 doc = fitz.open(root / 'task-inline.pdf')
 assert len(doc) == 1
 text = doc[0].get_text()

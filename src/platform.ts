@@ -5,7 +5,8 @@ declare const acquireVsCodeApi: () => VSCodeApi;
 const api = acquireVsCodeApi();
 let serial = 0;
 const requests = new Map<number, { resolve(value: any): void; reject(reason: Error): void }>();
-export type HostDocument = { text: string; version: number; path: string | null; title: string; dirty: boolean; savedText: string };
+// external：宿主检测到文件在 VS Code 之外被修改后补发的权威版本（v0.3.3 需求 8）。
+export type HostDocument = { text: string; version: number; path: string | null; title: string; dirty: boolean; savedText: string; external?: boolean };
 let confirmed: HostDocument;
 let desired = '';
 let queue: Promise<void> = Promise.resolve();
@@ -91,7 +92,21 @@ window.addEventListener('message', event => {
     if (message.error) request.reject(new Error(message.error)); else request.resolve(message.value);
   } else if (message.type === 'document' && confirmed) {
     const next = message.document as HostDocument;
-    if (next.version <= confirmed.version && next.text !== confirmed.text) return;
+    // v0.3.3 需求 8：宿主在文件被外部修改后以 {external:true} 补发权威版本。
+    // 此时必须无条件重渲染（旧实现按版本丢弃更新，会让 webview 永远停在旧文本上而“无法渲染”）；
+    // generation++ 让排队中的本地补丁作废，未提交的本地文本用 preserve_draft 另存为草稿，失败也不阻塞重渲染。
+    if (next.external === true || message.external === true) {
+      const draft = desired;
+      const keepDraft = pending > 0 && draft !== confirmed.text;
+      generation++;
+      desired = next.text;
+      confirmed = next;
+      if (keepDraft) void preserve(draft).then(() => warn('文档发生外部修改；本地未提交内容已保留为新草稿。')).catch(warn);
+      update(next);
+      api.setState({ draft: desired, version: confirmed.version });
+      return;
+    }
+    // 普通 document 消息（保存回执、宿主文本变化）：保留原逻辑，但不再丢弃“版本相同、文本不同”的更新。
     if (pending && next.text === confirmed.text) {
       confirmed = next;
       update({ ...next, text: desired, dirty: desired !== next.savedText });

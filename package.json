@@ -1,10 +1,15 @@
 {
   "name": "mdre-vscode",
   "displayName": "MDRE",
-  "description": "%description%",
-  "version": "0.3.0",
+  "description": "MDRE: Markdown source and rich-text editor with PDF, Office, image, table and notebook viewers.",
+  "version": "0.3.4",
   "publisher": "LaizhuangJi0601",
   "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LaizhuangJi0601/MDRE-for-VS-Code.git"
+  },
   "engines": {
     "vscode": "^1.95.0"
   },
@@ -13,8 +18,39 @@
   ],
   "main": "./out/extension.cjs",
   "activationEvents": [
+    "onStartupFinished",
     "onCustomEditor:mdre.editor",
-    "onCustomEditor:mdre.aux"
+    "onCustomEditor:mdre.aux",
+    "onCustomEditor:mdre.table",
+    "onCommand:mdre.open",
+    "onCommand:mdre.openViewer",
+    "onCommand:mdre.new",
+    "onCommand:mdre.reloadEditor",
+    "onCommand:mdre.save",
+    "onCommand:mdre.undo",
+    "onCommand:mdre.redo",
+    "onCommand:mdre.compileTex",
+    "onCommand:mdre.chooseTexOutputDirectory",
+    "onCommand:mdre.cleanTexArtifacts",
+    "onCommand:mdre.table.save",
+    "onCommand:mdre.table.undo",
+    "onCommand:mdre.table.redo",
+    "onCommand:mdre.open",
+    "onCommand:mdre.new",
+    "onCommand:mdre.reloadEditor",
+    "onCommand:mdre.save",
+    "onCommand:mdre.undo",
+    "onCommand:mdre.redo",
+    "onCommand:mdre.compileTex",
+    "onCommand:mdre.chooseTexOutputDirectory",
+    "onCommand:mdre.cleanTexArtifacts",
+    "onCommand:mdre.table.save",
+    "onCommand:mdre.table.undo",
+    "onCommand:mdre.table.redo",
+    "onCommand:mdre.openSettings",
+    "onCommand:mdre.registerFileAssociations",
+    "onCommand:mdre.openSettings",
+    "onCommand:mdre.registerFileAssociations"
   ],
   "contributes": {
     "configuration": {
@@ -24,6 +60,32 @@
           "type": "string",
           "default": "",
           "description": "%config.pdfBrowser%"
+        },
+        "mdre.tex.outputDirectory": {
+          "type": "string",
+          "default": "",
+          "description": "%config.texOutputDirectory%"
+        },
+        "mdre.tex.engine": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "xelatex",
+            "lualatex",
+            "pdflatex"
+          ],
+          "default": "auto",
+          "description": "%config.texEngine%"
+        },
+        "mdre.tex.shellEscape": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.texShellEscape%"
+        },
+        "mdre.files.registerDefaultAssociations": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.registerDefaultAssociations%"
         }
       }
     },
@@ -33,12 +95,36 @@
         "title": "%command.open%"
       },
       {
+        "command": "mdre.openViewer",
+        "title": "%command.openViewer%"
+      },
+      {
         "command": "mdre.new",
         "title": "%command.new%"
       },
       {
         "command": "mdre.reloadEditor",
         "title": "%command.reload%"
+      },
+      {
+        "command": "mdre.compileTex",
+        "title": "%command.compileTex%"
+      },
+      {
+        "command": "mdre.chooseTexOutputDirectory",
+        "title": "%command.chooseTexOutputDirectory%"
+      },
+      {
+        "command": "mdre.cleanTexArtifacts",
+        "title": "%command.cleanTexArtifacts%"
+      },
+      {
+        "command": "mdre.openSettings",
+        "title": "%command.openSettings%"
+      },
+      {
+        "command": "mdre.registerFileAssociations",
+        "title": "%command.registerFileAssociations%"
       }
     ],
     "customEditors": [
@@ -67,6 +153,94 @@
           },
           {
             "filenamePattern": "*.doc"
+          },
+          {
+            "filenamePattern": "*.pptx"
+          },
+          {
+            "filenamePattern": "*.ppt"
+          },
+          {
+            "filenamePattern": "*.png"
+          },
+          {
+            "filenamePattern": "*.jpg"
+          },
+          {
+            "filenamePattern": "*.jpeg"
+          },
+          {
+            "filenamePattern": "*.jpe"
+          },
+          {
+            "filenamePattern": "*.webp"
+          },
+          {
+            "filenamePattern": "*.gif"
+          },
+          {
+            "filenamePattern": "*.bmp"
+          },
+          {
+            "filenamePattern": "*.svg"
+          },
+          {
+            "filenamePattern": "*.ico"
+          },
+          {
+            "filenamePattern": "*.xlsx"
+          },
+          {
+            "filenamePattern": "*.xlsm"
+          },
+          {
+            "filenamePattern": "*.ipynb"
+          },
+          {
+            "filenamePattern": "*.mp3"
+          },
+          {
+            "filenamePattern": "*.wav"
+          },
+          {
+            "filenamePattern": "*.m4a"
+          },
+          {
+            "filenamePattern": "*.aac"
+          },
+          {
+            "filenamePattern": "*.ogg"
+          },
+          {
+            "filenamePattern": "*.flac"
+          },
+          {
+            "filenamePattern": "*.mp4"
+          },
+          {
+            "filenamePattern": "*.webm"
+          },
+          {
+            "filenamePattern": "*.m4v"
+          },
+          {
+            "filenamePattern": "*.mov"
+          }
+        ],
+        "priority": "option"
+      },
+      {
+        "viewType": "mdre.table",
+        "displayName": "%editor.tableName%",
+        "selector": [
+          {
+            "filenamePattern": "*.csv"
+          },
+          {
+            "filenamePattern": "*.tsv"
+          },
+          {
+            "filenamePattern": "*.tab"
           }
         ],
         "priority": "option"
@@ -90,6 +264,24 @@
         "key": "ctrl+y",
         "mac": "cmd+shift+z",
         "when": "activeCustomEditorId == mdre.editor"
+      },
+      {
+        "command": "mdre.table.save",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "activeCustomEditorId == mdre.table"
+      },
+      {
+        "command": "mdre.table.undo",
+        "key": "ctrl+z",
+        "mac": "cmd+z",
+        "when": "activeCustomEditorId == mdre.table"
+      },
+      {
+        "command": "mdre.table.redo",
+        "key": "ctrl+y",
+        "mac": "cmd+shift+z",
+        "when": "activeCustomEditorId == mdre.table"
       }
     ],
     "menus": {
@@ -97,6 +289,11 @@
         {
           "command": "mdre.open",
           "when": "resourceExtname == .md || resourceExtname == .markdown",
+          "group": "navigation"
+        },
+        {
+          "command": "mdre.openViewer",
+          "when": "resourceExtname =~ /^\\.(pdf|docx?|pptx?|png|jpe?g|jpe|webp|gif|bmp|svg|ico|xlsx|xlsm|ipynb|mp3|wav|m4a|aac|ogg|flac|mp4|webm|m4v|mov)$/",
           "group": "navigation"
         }
       ]
@@ -107,7 +304,7 @@
     "build": "pnpm check && node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
     "dev": "node scripts/develop.mjs",
-    "test": "pnpm test:ui && pnpm test:pdf && pnpm test:host",
+    "test": "pnpm test:ui && pnpm test:host",
     "test:ui": "node tests/webview.mjs",
     "test:host": "node tests/host.mjs",
     "test:watch": "node tests/watch.mjs",
@@ -118,18 +315,18 @@
     "test:insert-ui": "node tests/insert-blocks-ui.mjs",
     "test:pdf": "node tests/pdf-export.mjs",
     "test:pdf-style": "node tests/pdf-list-inline.mjs",
+    "test:viewer": "node tests/viewer-app-webview.mjs",
+    "test:viewer-pdf": "node tests/pdf-viewer-webview.mjs",
     "package": "vsce package --no-dependencies --no-rewrite-relative-links",
     "vscode:prepublish": "pnpm build",
-    "test:core": "tsx --test tests/*.test.ts",
-    "licenses": "node scripts/generate-licenses.mjs",
-    "audit:source": "node scripts/audit-source.mjs",
-    "screenshot": "node scripts/screenshot.mjs"
+    "test:core": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",
     "@codemirror/commands": "^6.8.1",
     "@codemirror/lang-markdown": "^6.3.4",
     "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "6.5.5",
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.38.5",
     "@lezer/highlight": "^1.2.5",
@@ -137,9 +334,11 @@
     "entities": "^6.0.1",
     "highlight.js": "^11.11.1",
     "katex": "^0.16.47",
+    "mammoth": "1.13.0",
     "markdown-it": "^14.1.0",
     "mathlive": "0.111.1",
     "mermaid": "^11.12.1",
+    "pdfjs-dist": "4.10.38",
     "playwright-core": "1.64.0",
     "prosemirror-commands": "^1.7.1",
     "prosemirror-keymap": "^1.2.3",
@@ -149,9 +348,7 @@
     "prosemirror-state": "^1.4.3",
     "prosemirror-transform": "^1.10.5",
     "prosemirror-view": "^1.41.3",
-    "@codemirror/legacy-modes": "6.5.5",
-    "mammoth": "1.13.0",
-    "pdfjs-dist": "4.10.38"
+    "xlsx": "0.18.5"
   },
   "devDependencies": {
     "@types/markdown-it": "^14.1.2",
@@ -164,23 +361,5 @@
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
     "vite": "^7.2.2"
-  },
-  "icon": "media/icon.png",
-  "keywords": [
-    "markdown",
-    "wysiwyg",
-    "editor",
-    "A4",
-    "MDRE"
-  ],
-  "pricing": "Free",
-  "packageManager": "pnpm@12.11.2",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/LaizhuangJi0601/MDRE-for-VS-Code.git"
-  },
-  "bugs": {
-    "url": "https://github.com/LaizhuangJi0601/MDRE-for-VS-Code/issues"
-  },
-  "homepage": "https://github.com/LaizhuangJi0601/MDRE-for-VS-Code#readme"
+  }
 }

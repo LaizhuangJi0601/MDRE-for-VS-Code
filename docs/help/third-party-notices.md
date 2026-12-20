@@ -1,6 +1,6 @@
 # 声明与许可
 
-MDRE for VS Code 采用 MIT 许可证。第三方组件的版权与使用条件以各自原始许可证为准；本页说明扩展使用的主要组件与授权资料。
+MarkFlow AW for VS Code 采用 MIT 许可证。第三方组件的版权与使用条件以各自原始许可证为准；本页说明扩展使用的主要组件与授权资料。
 
 ## 主要组件
 
@@ -13,7 +13,8 @@ MDRE for VS Code 采用 MIT 许可证。第三方组件的版权与使用条件�
 | KaTeX／MathLive | 公式排版、字体与可视化编辑 | [KaTeX](https://github.com/KaTeX/KaTeX) · [MathLive](https://github.com/arnog/mathlive) |
 | Mermaid／highlight.js | 图表与代码高亮 | [Mermaid](https://github.com/mermaid-js/mermaid) · [highlight.js](https://github.com/highlightjs/highlight.js) |
 | pdf.js | PDF 页面渲染、缩放与缩略图 | [pdf.js](https://mozilla.github.io/pdf.js/) |
-| Mammoth | Word 文档转换为 HTML 供阅读 | [Mammoth](https://github.com/mwilliamson/mammoth.js) |
+| Mammoth | Word 文档转换为 HTML 供阅读 |
+| xlsx／SheetJS | XLSX／XLSM 只读表格解析 | [SheetJS](https://sheetjs.com/) | [Mammoth](https://github.com/mwilliamson/mammoth.js) |
 | Playwright Core | 调用系统浏览器导出 PDF | [Playwright](https://github.com/microsoft/playwright) |
 
 ## 运行环境与外部工具

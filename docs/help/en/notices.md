@@ -1,6 +1,6 @@
 # Notices and licenses
 
-MDRE is licensed under MIT. Third-party copyright and usage terms are governed by each component's original license. This page identifies the main components, runtime tools and offline licensing materials.
+MarkFlow AW is licensed under MIT. Third-party copyright and usage terms are governed by each component's original license. This page identifies the main components, runtime tools and offline licensing materials.
 
 ## Main components
 
@@ -13,12 +13,13 @@ MDRE is licensed under MIT. Third-party copyright and usage terms are governed b
 | KaTeX / MathLive | Equation rendering, fonts and visual editing | [KaTeX](https://github.com/KaTeX/KaTeX) · [MathLive](https://github.com/arnog/mathlive) |
 | Mermaid / highlight.js | Diagrams and code highlighting | [Mermaid](https://github.com/mermaid-js/mermaid) · [highlight.js](https://github.com/highlightjs/highlight.js) |
 | pdf.js | PDF page rendering, zoom and thumbnails | [pdf.js](https://mozilla.github.io/pdf.js/) |
-| Mammoth | Word documents converted to HTML for reading | [Mammoth](https://github.com/mwilliamson/mammoth.js) |
+| Mammoth | Word documents converted to HTML for reading |
+| xlsx / SheetJS | XLSX/XLSM read-only spreadsheet parsing | [SheetJS](https://sheetjs.com/) | [Mammoth](https://github.com/mwilliamson/mammoth.js) |
 | Node.js / Playwright | System integration and PDF printing | [Node.js](https://github.com/nodejs/node) · [Playwright](https://github.com/microsoft/playwright) |
 
 ## Runtime and external tools
 
-The editor runs inside VS Code webviews. PDF output uses a local Edge/Chrome browser. Word conversion invokes a user-installed [Pandoc](https://pandoc.org/), distributed separately from MDRE.
+The editor runs inside VS Code webviews. PDF output uses a local Edge/Chrome browser. Word conversion invokes a user-installed [Pandoc](https://pandoc.org/), distributed separately from MarkFlow AW.
 
 ## Development tools
 

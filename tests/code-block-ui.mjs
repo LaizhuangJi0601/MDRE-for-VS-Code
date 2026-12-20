@@ -5,8 +5,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
-const desktop = false;
-const directory = undefined;
+const desktop = process.argv.includes('--desktop');
+const directory = desktop ? fileURLToPath(new URL('../../dist/', import.meta.url)) : undefined;
 const { server, url } = await preview(0, directory, !desktop);
 const browser = await chromium.launch({ channel:'msedge',headless:true });
 const page = await browser.newPage({ viewport:{width:1440,height:1000} });

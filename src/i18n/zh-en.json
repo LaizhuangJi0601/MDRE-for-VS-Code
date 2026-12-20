@@ -784,5 +784,10 @@
   "发布时间": "Published",
   "安装包大小": "Download size",
   "检查更新失败。": "Update check failed.",
-  "打开发布页": "Open release page"
+  "打开发布页": "Open release page",
+  "选择 TeX 编译输出目录": "Choose TeX output folder",
+  "打开文件夹…": "Open folder…",
+  "应用程序菜单": "Application menu",
+  "支持的文档": "Supported documents",
+  "MDRE 扩展环境尚未初始化。": "The MDRE extension environment is not initialized."
 }

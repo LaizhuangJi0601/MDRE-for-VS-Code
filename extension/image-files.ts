@@ -4,12 +4,14 @@ import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
-export async function readImage(uri: vscode.Uri): Promise<string> {
+const ui = (language: string, zh: string, en: string): string => String(language || '').toLowerCase().startsWith('zh') ? zh : en;
+
+export async function readImage(uri: vscode.Uri, language = 'zh-CN'): Promise<string> {
   const stat = await vscode.workspace.fs.stat(uri);
-  if (!(stat.type & vscode.FileType.File) || stat.size > 32 * 1024 * 1024) throw new Error('图片不存在或超过 32 MB。');
+  if (!(stat.type & vscode.FileType.File) || stat.size > 32 * 1024 * 1024) throw new Error(ui(language, '图片不存在或超过 32 MB。', 'The image does not exist or exceeds 32 MB.'));
   const extension = path.extname(uri.path).slice(1).toLowerCase();
   const mime = ({ svg: 'svg+xml', jpg: 'jpeg' } as Record<string, string>)[extension] ?? extension;
-  if (!['svg+xml', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(mime)) throw new Error('图片格式不受支持。');
+  if (!['svg+xml', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(mime)) throw new Error(ui(language, '图片格式不受支持。', 'Unsupported image format.'));
   const bytes = await vscode.workspace.fs.readFile(uri);
   return `data:image/${mime};base64,${Buffer.from(bytes).toString('base64')}`;
 }

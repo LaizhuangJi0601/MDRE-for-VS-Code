@@ -73,6 +73,9 @@ const paths = {
   maximize: '<rect x="5" y="5" width="14" height="14"/>',
   settings: '<path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   restore: '<path d="M9 5h10v10M5 9h10v10H5z"/>',
+  // v0.3.2：文件树“发送给 AI”与状态入口在插件端保持同名图标，不启用 AI 时不显示。
+  sparkle: '<path d="M12 3.5 13.7 8.3 18.5 10 13.7 11.7 12 16.5 10.3 11.7 5.5 10 10.3 8.3z"/><path d="m18 15 .8 1.7 1.7.8-1.7.8L18 20l-.8-1.7-1.7-.8 1.7-.8z"/>',
+  history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v5h5"/><path d="M12 8v4.5l3 1.8"/>',
 };
 export type Icon = keyof typeof paths;
 export const icon = (name: Icon) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-icon="${name}" aria-hidden="true">${paths[name]}</svg>`;

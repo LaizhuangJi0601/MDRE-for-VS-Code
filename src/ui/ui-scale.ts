@@ -32,10 +32,10 @@ export function applyUiScale(value = uiScalePercent()) {
 export function setupUiScaleWheel(options: { onChange?: (percent: number) => void; exclude?: (event: WheelEvent) => boolean } = {}) {
   let accumulator = 0;
   const handler = (event: WheelEvent) => {
-    if (!event.ctrlKey || event.defaultPrevented) return;
-    if (event.target instanceof Element && event.target.closest('#pdf-view')) return;
-    if (options.exclude?.(event)) return;
+    // v0.3.1：界面缩放改为 Ctrl+Shift+滚轮，Ctrl+滚轮留给 PDF/图片/Word/表格等文档缩放。
+    if (!event.ctrlKey || !event.shiftKey || event.defaultPrevented) return;
     event.preventDefault();
+    event.stopPropagation();
     accumulator += event.deltaY;
     if (Math.abs(accumulator) < 40) return;
     const direction = accumulator > 0 ? -1 : 1;

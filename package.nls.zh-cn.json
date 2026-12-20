@@ -1,9 +1,21 @@
 {
-  "description": "Markdown 源码与富文本分屏双向编辑，保留 MDRE 工具栏及右键菜单。",
+  "description": "MDRE：Markdown 源码与富文本分屏双向编辑，保留完整工具栏及右键菜单。",
   "config.pdfBrowser": "PDF 导出使用的 Edge/Chrome 可执行文件路径；留空自动检测系统浏览器。",
+  "config.texOutputDirectory": "TeX 编译输出目录；留空使用扩展存储目录（按源文件区分）。",
+  "config.texEngine": "TeX 编译引擎；auto 优先读取 % !TEX program，其次按 xelatex、lualatex、pdflatex 顺序探测。",
+  "config.texShellEscape": "向 TeX 引擎传递 -shell-escape（部分宏包需要；仅对可信文档开启）。",
+  "config.registerDefaultAssociations": "扩展激活时默认用 MDRE 打开 .md、.markdown、.pdf、.docx、.doc、.pptx 与 .ppt 文件。只补充缺失的关联，不覆盖已有映射。",
   "command.open": "MDRE: 打开双栏编辑器",
+  "command.openViewer": "MDRE: 以只读查看器打开",
   "command.new": "MDRE: 新建 Markdown 文档",
   "command.reload": "MDRE: 刷新编辑界面",
+  "command.compileTex": "MDRE: 编译 TeX 文档",
+  "command.chooseTexOutputDirectory": "MDRE: 选择 TeX 输出目录",
+  "command.cleanTexArtifacts": "MDRE: 清理 TeX 中间文件",
+  "command.openSettings": "MDRE: 设置",
+  "command.registerFileAssociations": "MDRE: 注册默认文件关联",
   "editor.name": "MDRE 双栏编辑器",
-  "editor.auxName": "MDRE PDF / Word 查看器"
+  "editor.auxName": "MDRE 只读查看器",
+  "editor.tableName": "MDRE 表格编辑器"
 }
+

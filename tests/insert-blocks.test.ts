@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Transform } from 'prosemirror-transform';
-import { DocumentSession } from '../src/session';
-import { convertBlock, deleteBlock, withFollowingParagraph, type BlockKind } from '../src/blocks';
-import { insertTable } from '../src/tables';
-import { renderedEdit } from '../src/edits';
-import { parse, semantics } from '../src/model';
+import { DocumentSession } from '../../VscodeExtension/src/session';
+import { convertBlock, deleteBlock, withFollowingParagraph, type BlockKind } from '../../VscodeExtension/src/blocks';
+import { insertTable } from '../../VscodeExtension/src/tables';
+import { renderedEdit } from '../../VscodeExtension/src/edits';
+import { parse, semantics } from '../../VscodeExtension/src/model';
 
 for(const source of ['', '正文','正文\n第二行','正文\n\n后文\n','\uFEFF正文\r\n\r\n后文\r\n','- 前项\n\n\n\n后文\n','1. 前项\n\n\n\n后文\n','+ 前项\n\n\n\n后文\n','1) 前项\n\n\n\n后文\n','- 前项\n\n后文\n','1. 前项\n\n后文\n','# 标题 {#id}\n','- 前项\n\n# 标题 {#id}\n']) {
   for(const kind of ['bullet','ordered','task','quote','code','hr'] as BlockKind[]) test(`${kind} 插入与独立后续段落：${JSON.stringify(source)}`,()=>{

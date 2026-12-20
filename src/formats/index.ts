@@ -8,6 +8,8 @@ export {
   supportedCodeExtensions,
   fileName,
   extensionOf,
+  imageMimeFor,
+  mediaMimeFor,
   type FileKind,
   type CodeLanguage,
 } from './detect';
