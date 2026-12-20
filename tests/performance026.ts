@@ -7,7 +7,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 export async function run(){
  const root=process.env.MDRE_PERF_ROOT!,temp=process.env.MDRE_PERF_TEMP??path.join(root,'.tmp/release026/plugin'),runs=Number(process.env.MDRE_PERF_RUNS??10);
- const installed=process.env.MDRE_PERF_EXTENSION??path.join(process.env.USERPROFILE!,'.vscode/extensions/laizhuangji0601.MarkFlowAW-vscode-0.2.6');
+ const installed=process.env.MDRE_PERF_EXTENSION??path.join(process.env.USERPROFILE!,'.vscode/extensions/laizhuangji0601.MDRE-vscode-0.2.6');
  const {MDREProvider}=require(path.join(installed,'out/extension.cjs'));
  const values=new Map();const context={extensionUri:vscode.Uri.file(installed),globalStorageUri:vscode.Uri.file(path.join(temp,'storage')),extensionMode:vscode.ExtensionMode.Production,globalState:{get:(key:string,fallback:unknown)=>values.get(key)??fallback,update:async(key:string,value:unknown)=>{values.set(key,value);}}};
  const provider=new MDREProvider(context),prepare=provider.prepare.bind(provider),pending=new Map<string,{resolve:(value:any)=>void;reject:(reason:unknown)=>void;timer:ReturnType<typeof setTimeout>}>(),panels=new Map<string,vscode.WebviewPanel>();

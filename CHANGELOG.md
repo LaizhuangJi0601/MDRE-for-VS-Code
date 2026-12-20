@@ -2,7 +2,7 @@
 
 ## 0.3.4
 
-- 插件名称继续沿用 MDRE，版本更新至 0.3.4，与桌面版 MarkFlow AW 使用同代功能代码与测试样例。
+- 插件名称继续沿用 MDRE，版本更新至 0.3.4，与桌面版 MarkFlow AW 0.3.4 使用同代功能代码与测试样例。
 - Markdown 图片移除鼠标悬停缩略图与双击查看；图片改为懒加载、异步解码。图片默认宽度与拖拽缩放本版未改。
 - 移除文件夹/大纲容器的透明度重播，展开不闪；更新文件树模块的分批/渐进加载实现（当前VS Code原生资源管理器不由该模块接管）。
 - CSV/TSV：多格拖选、行列头选择、TSV多格复制剪切粘贴并自动扩行列、多格删除、上下行左右列插入与工作区内查找，保留原保存/撤销桥。
@@ -14,10 +14,10 @@
 
 - Moved every PDF viewer tool into the editor toolbar above the page: page number, zoom out, zoom percentage, zoom in, zoom presets (custom, fit width, fit page, actual size, 50%–200%), single/two-page layout, text selection and hand tool. The floating overlay toolbar is gone and the toolbar is shared by PDF and Word.
 - Added a page-thumbnail toggle to the editor toolbar. Hiding and showing the left thumbnail column is remembered between documents and restarts.
-- Added a settings entry at the right end of the editor toolbar for PDF, Word, PowerPoint, image, spreadsheet, notebook and media viewers, opening the MarkFlow AW settings page; the table editor also has a settings button.
+- Added a settings entry at the right end of the editor toolbar for PDF, Word, PowerPoint, image, spreadsheet, notebook and media viewers, opening the MDRE settings page; the table editor also has a settings button.
 - Word documents now open as paginated A4 pages in a read-only reader with the same toolbar, page thumbnails, two-page layout, hand tool and zoom presets.
 - Added PowerPoint preview: `.ppt` and `.pptx` files are converted to a temporary PDF (Microsoft PowerPoint COM first, LibreOffice as a fallback) and shown in the PDF viewer with selectable and copyable text. Legacy `.doc` files open through the same conversion path.
-- MarkFlow AW is now registered as the default editor inside VS Code for Markdown, PDF, Word and PowerPoint files on first activation. Existing user associations are kept, only missing entries are added, and the automatic registration can be disabled with `markflow-aw.files.registerDefaultAssociations`. The command **MarkFlow AW: Register default file associations** applies it again.
+- MDRE is now registered as the default editor inside VS Code for Markdown, PDF, Word and PowerPoint files on first activation. Existing user associations are kept, only missing entries are added, and the automatic registration can be disabled with `mdre.files.registerDefaultAssociations`. The command **MDRE: Register default file associations** applies it again.
 - Restored the non-A4 reading width slider in the status bar (60%–100%, default 80%, centred), which was hidden by a missing document-kind marker.
 - External edits to open Markdown, CSV and TSV files are now loaded immediately, written back and marked saved, and the webview always re-renders. The editor no longer silently drops a document update that carries the same version with different text. Files opened in the read-only viewers refresh automatically after an external change.
 - Fixed the reader title bar and status area so all viewers use the VS Code theme in light and dark schemes.
@@ -30,11 +30,11 @@
 
 ## 0.3.1
 
-- Renamed the extension from MDRE to MarkFlow AW. The extension ID is now `markflow-aw.markflow-aw`, the display name is **MarkFlow AW**, and the Marketplace icon and README use the new logo.
-- All command, custom editor and configuration IDs moved from `mdre.*` to `markflow-aw.*`. The previous `mdre.open`, `mdre.new`, `mdre.reloadEditor`, `mdre.save`/`undo`/`redo`, `mdre.compileTex`, `mdre.chooseTexOutputDirectory`, `mdre.cleanTexArtifacts` and `mdre.table.*` commands remain registered as aliases, so existing keybindings and scripts keep working.
-- Settings are read from `markflow-aw.pdf.browserPath` and `markflow-aw.tex.*` first and fall back to the previous `mdre.pdf.browserPath` and `mdre.tex.*` values, so upgrading does not reset the configured browser or TeX options.
-- Custom editor IDs (`markflow-aw.editor`, `markflow-aw.aux`, `markflow-aw.table`) cannot be aliased; reopen documents with **Reopen Editor With → MarkFlow AW** once after upgrading. Because the extension ID changes, VS Code treats MarkFlow AW as a new extension: install the new VSIX and review the extension preferences.
-- User-visible branding is now MarkFlow AW throughout: window title, welcome page, help dialog, export document titles and the TeX output channel. The TeX progress and error messages, table/image/spreadsheet/notebook/media viewers and the welcome page folder button are available in both English and Simplified Chinese.
+- Renamed the extension from MDRE to MDRE. The extension ID is now `mdre.mdre`, the display name is **MDRE**, and the Marketplace icon and README use the new logo.
+- All command, custom editor and configuration IDs moved from `mdre.*` to `mdre.*`. The previous `mdre.open`, `mdre.new`, `mdre.reloadEditor`, `mdre.save`/`undo`/`redo`, `mdre.compileTex`, `mdre.chooseTexOutputDirectory`, `mdre.cleanTexArtifacts` and `mdre.table.*` commands remain registered as aliases, so existing keybindings and scripts keep working.
+- Settings are read from `mdre.pdf.browserPath` and `mdre.tex.*` first and fall back to the previous `mdre.pdf.browserPath` and `mdre.tex.*` values, so upgrading does not reset the configured browser or TeX options.
+- Custom editor IDs (`mdre.editor`, `mdre.aux`, `mdre.table`) cannot be aliased; reopen documents with **Reopen Editor With → MDRE** once after upgrading. Because the extension ID changes, VS Code treats MDRE as a new extension: install the new VSIX and review the extension preferences.
+- User-visible branding is now MDRE throughout: window title, welcome page, help dialog, export document titles and the TeX output channel. The TeX progress and error messages, table/image/spreadsheet/notebook/media viewers and the welcome page folder button are available in both English and Simplified Chinese.
 
 ## 0.2.7
 

@@ -2,7 +2,6 @@
 
 本指南说明 MDRE for VS Code 的打包与发布流程。当前项目版本为 **0.3.1**。生成 VSIX 安装包与发布到 Visual Studio Marketplace 是两项独立操作。
 
-> 0.3.1 起扩展由 MDRE 更名为 MDRE，`name` 与 `publisher` 同时变更（安装标识 `mdre.mdre`）。已有发布者账号时可继续复用；如果只能在旧发布者下发布，请把 `package.json` 的 `publisher` 改为实际 ID 后重新打包。
 
 ## 发布配置
 

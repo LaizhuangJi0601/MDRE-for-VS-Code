@@ -1,7 +1,7 @@
 {
   "version": "2.0.0",
   "tasks": [{
-    "label": "MarkFlow AW 监听编译", "type": "shell", "command": "pnpm watch",
+    "label": "MDRE 监听编译", "type": "shell", "command": "pnpm watch",
     "isBackground": true,
     "problemMatcher": [{
       "owner": "mdre", "pattern": { "regexp": "^ERROR (.*):(\\d+):(\\d+) (.*)$", "file": 1, "line": 2, "column": 3, "message": 4 },

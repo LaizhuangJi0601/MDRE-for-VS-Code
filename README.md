@@ -59,17 +59,6 @@ PDF export uses Microsoft Edge or Google Chrome; set `mdre.pdf.browserPath` if d
 
 MDRE runs locally. Editor resources, equation fonts and offline help are bundled; remote images and external links need network access.
 
-## Upgrading from MDRE
-
-Version 0.3.1 renames the extension from MDRE to MDRE. The extension ID changes from `LaizhuangJi0601.mdre-vscode` to `mdre.mdre`, so VS Code treats it as a new extension: install the new VSIX once (uninstall the old extension when you no longer need it) and review the extension preferences, which VS Code stores per extension ID.
-
-| Item | MDRE 0.3.0 and earlier | MDRE 0.3.1 | Compatibility |
-| --- | --- | --- | --- |
-| Extension ID | `LaizhuangJi0601.mdre-vscode` | `mdre.mdre` | Install the new VSIX; both versions may coexist while you migrate. |
-| Commands | `mdre.open`, `mdre.new`, `mdre.reloadEditor`, `mdre.save`/`undo`/`redo`, `mdre.compileTex`, `mdre.chooseTexOutputDirectory`, `mdre.cleanTexArtifacts`, `mdre.table.*` | `mdre.open`, `mdre.new`, `mdre.reloadEditor`, `mdre.save`/`undo`/`redo`, `mdre.compileTex`, `mdre.chooseTexOutputDirectory`, `mdre.cleanTexArtifacts`, `mdre.table.*` | The old `mdre.*` command IDs remain registered as aliases, so existing keybindings and scripts keep working. |
-| Custom editors | `mdre.editor`, `mdre.aux`, `mdre.table` | `mdre.editor`, `mdre.aux`, `mdre.table` | Custom editor IDs cannot be aliased. Reopen documents with **Reopen Editor With → MDRE** after upgrading; tabs restored with an old ID show an error until reopened. |
-| Settings | `mdre.pdf.browserPath`, `mdre.tex.outputDirectory`, `mdre.tex.engine`, `mdre.tex.shellEscape` | `mdre.pdf.browserPath`, `mdre.tex.outputDirectory`, `mdre.tex.engine`, `mdre.tex.shellEscape` | Both are read: the new key wins, then the old `mdre.*` key is used as a fallback. Move the values when convenient; the old keys are no longer listed in Settings. |
-
 ## Documentation
 
 - [User guide](docs/help/en/usage.md)

@@ -1,9 +1,9 @@
 {
   "version": "0.2.0",
   "configurations": [{
-    "name": "开发 MarkFlow AW 插件", "type": "extensionHost", "request": "launch",
+    "name": "开发 MDRE 插件", "type": "extensionHost", "request": "launch",
     "args": ["--extensionDevelopmentPath=${workspaceFolder}"],
     "outFiles": ["${workspaceFolder}/out/**/*.js"],
-    "preLaunchTask": "MarkFlow AW 监听编译"
+    "preLaunchTask": "MDRE 监听编译"
   }]
 }

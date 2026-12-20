@@ -200,9 +200,9 @@ export async function run() {
     await extension.activate();
     // v0.3.3 需求 5：激活时幂等补齐 workbench.editorAssociations（只补缺失键，不覆盖用户已有映射）。
     const expectedAssociations: Record<string, string> = {
-      '*.md': 'markflow-aw.editor', '*.markdown': 'markflow-aw.editor',
-      '*.pdf': 'markflow-aw.aux', '*.docx': 'markflow-aw.aux', '*.doc': 'markflow-aw.aux',
-      '*.pptx': 'markflow-aw.aux', '*.ppt': 'markflow-aw.aux',
+      '*.md': 'mdre.editor', '*.markdown': 'mdre.editor',
+      '*.pdf': 'mdre.aux', '*.docx': 'mdre.aux', '*.doc': 'mdre.aux',
+      '*.pptx': 'mdre.aux', '*.ppt': 'mdre.aux',
     };
     const associationsAfter = readAssociations();
     const skippedAssociations: string[] = [];
@@ -211,13 +211,13 @@ export async function run() {
       assert.equal(associationsAfter[pattern], viewType,
         `workbench.editorAssociations['${pattern}'] 应为 ${viewType}，实际 ${String(associationsAfter[pattern])}`);
     }
-    assert.equal(vscode.workspace.getConfiguration('markflow-aw.files').get('registerDefaultAssociations'), true,
-      'markflow-aw.files.registerDefaultAssociations 默认应为 true');
-    const associationResult: any = await vscode.commands.executeCommand('markflow-aw.registerFileAssociations');
-    assert(associationResult && typeof associationResult.message === 'string', 'markflow-aw.registerFileAssociations 应返回摘要文案');
+    assert.equal(vscode.workspace.getConfiguration('mdre.files').get('registerDefaultAssociations'), true,
+      'mdre.files.registerDefaultAssociations 默认应为 true');
+    const associationResult: any = await vscode.commands.executeCommand('mdre.registerFileAssociations');
+    assert(associationResult && typeof associationResult.message === 'string', 'mdre.registerFileAssociations 应返回摘要文案');
     passed.push(`扩展激活后 workbench.editorAssociations 补齐 md/pdf/word/ppt 默认关联（${Object.keys(expectedAssociations).length - skippedAssociations.length} 项${skippedAssociations.length ? `，跳过用户已有 ${skippedAssociations.join('、')}` : ''}）`);
-    await vscode.commands.executeCommand('markflow-aw.open', uri);
-    assert(vscode.window.tabGroups.all.some(group => group.tabs.some(tab => tab.input instanceof vscode.TabInputCustom && tab.input.viewType === 'markflow-aw.editor')));
+    await vscode.commands.executeCommand('mdre.open', uri);
+    assert(vscode.window.tabGroups.all.some(group => group.tabs.some(tab => tab.input instanceof vscode.TabInputCustom && tab.input.viewType === 'mdre.editor')));
     passed.push('实际扩展激活，Markdown 可通过命令打开自定义编辑器');
     // v0.3.0：PDF / Word 通过 MDRE 只读查看器打开，txt / 代码交给 VS Code 原生编辑器。
     const pdfUri = vscode.Uri.joinPath(folder, 'fixture-viewer.pdf');
@@ -232,20 +232,20 @@ export async function run() {
     };
     copyFileSync(pickFixture(path.join('PDF', '示例文档.pdf'), '.tmp/pdf-viewer/pdfs/sample.pdf'), pdfUri.fsPath);
     copyFileSync(pickFixture(path.join('Office', '示例文档.docx'), '.tmp/formats/sample.docx'), docxUri.fsPath);
-    await vscode.commands.executeCommand('markflow-aw.open', pdfUri);
-    await vscode.commands.executeCommand('markflow-aw.open', docxUri);
+    await vscode.commands.executeCommand('mdre.open', pdfUri);
+    await vscode.commands.executeCommand('mdre.open', docxUri);
     await vscode.commands.executeCommand('vscode.openWith', pdfUri, AUX_VIEW_TYPE);
     const auxTabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => tab.input instanceof vscode.TabInputCustom && tab.input.viewType === AUX_VIEW_TYPE);
     const tabDump = vscode.window.tabGroups.all.flatMap(group => group.tabs).map(tab => ({ label: tab.label, view: tab.input instanceof vscode.TabInputCustom ? tab.input.viewType : tab.input?.constructor?.name, uri: tab.input instanceof vscode.TabInputCustom || tab.input instanceof vscode.TabInputText ? tab.input.uri.toString() : '' }));
     const extensionDump = { extensionUri: extension.extensionUri.toString(), path: (extension as any).extensionPath, all: vscode.extensions.all.filter(item => item.id.includes('mdre') || item.id.includes('MDRE')).map(item => ({ id: item.id, path: (item as any).extensionPath })) };
     assert(auxTabs.length >= 2, `PDF/Word 应各打开一个 MDRE 查看器标签，实际 ${auxTabs.length}；tabs=${JSON.stringify(tabDump)}；extension=${JSON.stringify(extensionDump)}`);
-    passed.push('真实 VS Code 宿主通过 markflow-aw.open 打开 PDF 与 Word 的 MDRE 查看器标签');
+    passed.push('真实 VS Code 宿主通过 mdre.open 打开 PDF 与 Word 的 MDRE 查看器标签');
     const txtUri = vscode.Uri.joinPath(folder, 'fixture-plain.txt');
     const pyUri = vscode.Uri.joinPath(folder, 'fixture-code.py');
     writeFileSync(txtUri.fsPath, '纯文本\n', 'utf8');
     writeFileSync(pyUri.fsPath, 'print("hi")\n', 'utf8');
-    await vscode.commands.executeCommand('markflow-aw.open', txtUri);
-    await vscode.commands.executeCommand('markflow-aw.open', pyUri);
+    await vscode.commands.executeCommand('mdre.open', txtUri);
+    await vscode.commands.executeCommand('mdre.open', pyUri);
     const nativeTabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => tab.input instanceof vscode.TabInputText);
     assert(nativeTabs.some(tab => (tab.input as vscode.TabInputText).uri.toString() === txtUri.toString()), 'txt 应在 VS Code 原生编辑器打开');
     assert(nativeTabs.some(tab => (tab.input as vscode.TabInputText).uri.toString() === pyUri.toString()), '代码文件应在 VS Code 原生编辑器打开');
@@ -308,9 +308,9 @@ export async function run() {
     assert(missingStateReply && (missingStateReply.value === null || missingStateReply.value === undefined), '未设置的 uiState 应返回 null');
     passed.push('aux RPC uiState/setUiState 读写 globalState（缩略图记忆）');
     assert.equal(auxMessages.find(message => message.type === 'aux-init')?.thumbnails, true, 'aux-init 应携带 thumbnails 默认 true');
-    // openSettings：aux 查看器请求宿主执行 markflow-aw.openSettings（设置页 webview 面板）。
+    // openSettings：aux 查看器请求宿主执行 mdre.openSettings（设置页 webview 面板）。
     const allCommands = await vscode.commands.getCommands(true);
-    for (const name of ['markflow-aw.openSettings', 'markflow-aw.registerFileAssociations']) {
+    for (const name of ['mdre.openSettings', 'mdre.registerFileAssociations']) {
       assert(allCommands.includes(name), `命令面板应存在 ${name}`);
     }
     await auxReceive({ type: 'aux-rpc', id: 8, command: 'openSettings', args: {} });
@@ -318,7 +318,7 @@ export async function run() {
     assert(openReply && !openReply.error, `openSettings 失败：${JSON.stringify(openReply)}`);
     await waitUntil(() => vscode.window.tabGroups.all.some(group => group.tabs.some(tab => tab.input instanceof vscode.TabInputWebview
       && String((tab.input as vscode.TabInputWebview).viewType).toLowerCase().includes('settings'))), '设置页 webview 标签应打开', 15000);
-    passed.push('aux RPC openSettings 打开 markflow-aw.openSettings 设置页 webview 标签');
+    passed.push('aux RPC openSettings 打开 mdre.openSettings 设置页 webview 标签');
     // reload：重新解析/转换并重发 aux-init。
     const initCount = auxMessages.filter(message => message.type === 'aux-init').length;
     await auxReceive({ type: 'aux-rpc', id: 9, command: 'reload', args: {} });
@@ -360,7 +360,7 @@ export async function run() {
         passed.push(`真实 pptx→PDF 转换成功（${office.detail}，PDF ${pptLength.value} 字节）`);
       }
     }
-    // v0.3.1：图片 / XLSX / Notebook / 音视频只读查看器与 markflow-aw.open 路由矩阵。
+    // v0.3.1：图片 / XLSX / Notebook / 音视频只读查看器与 mdre.open 路由矩阵。
     const pngBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jG1sAAAAASUVORK5CYII=', 'base64');
     const pngViewerUri = vscode.Uri.joinPath(folder, 'fixture-viewer.png');
     await vscode.workspace.fs.writeFile(pngViewerUri, pngBytes);
@@ -450,48 +450,48 @@ export async function run() {
     const hasTableTab = (target: vscode.Uri) => tabList().some(tab => tab.input instanceof vscode.TabInputCustom && tab.input.viewType === TABLE_VIEW_TYPE && tab.input.uri.toString() === target.toString());
     const hasNativeTab = (target: vscode.Uri) => tabList().some(tab => tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === target.toString());
     for (const target of [pngViewerUri, xlsxViewerUri, notebookViewerUri, mediaViewerUri]) {
-      await vscode.commands.executeCommand('markflow-aw.open', target);
-      assert(hasAuxTab(target), `${path.extname(target.fsPath)} 应通过 markflow-aw.aux 打开`);
+      await vscode.commands.executeCommand('mdre.open', target);
+      assert(hasAuxTab(target), `${path.extname(target.fsPath)} 应通过 mdre.aux 打开`);
     }
-    // v0.3.1：csv/tsv/tab 改为 MDRE 可编辑表格（markflow-aw.table）；html/tex 仍交给 VS Code 原生编辑器。
+    // v0.3.1：csv/tsv/tab 改为 MDRE 可编辑表格（mdre.table）；html/tex 仍交给 VS Code 原生编辑器。
     for (const target of [csvUri, tsvUri, tabUri]) {
-      await vscode.commands.executeCommand('markflow-aw.open', target);
-      assert(hasTableTab(target), `${path.extname(target.fsPath)} 应通过 markflow-aw.table 打开`);
+      await vscode.commands.executeCommand('mdre.open', target);
+      assert(hasTableTab(target), `${path.extname(target.fsPath)} 应通过 mdre.table 打开`);
       assert(!hasNativeTab(target), `${path.extname(target.fsPath)} 不应在 VS Code 原生编辑器打开`);
     }
     for (const target of [htmlUri, texUri]) {
-      await vscode.commands.executeCommand('markflow-aw.open', target);
+      await vscode.commands.executeCommand('mdre.open', target);
       assert(hasNativeTab(target), `${path.extname(target.fsPath)} 应在 VS Code 原生编辑器打开`);
       assert(!hasAuxTab(target) && !hasTableTab(target), `${path.extname(target.fsPath)} 不应被 MDRE 自定义编辑器接管`);
     }
-    passed.push('真实 VS Code 宿主路由：图片/XLSX/Notebook/音视频→markflow-aw.aux，csv/tsv/tab→markflow-aw.table，html/tex→原生编辑器');
+    passed.push('真实 VS Code 宿主路由：图片/XLSX/Notebook/音视频→mdre.aux，csv/tsv/tab→mdre.table，html/tex→原生编辑器');
 
     const pluginManifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
     const auxEditor = (pluginManifest.contributes?.customEditors ?? []).find((item: any) => item.viewType === AUX_VIEW_TYPE);
     const auxPatterns = new Set(((auxEditor?.selector ?? []) as Array<{ filenamePattern?: string }>).map(item => item.filenamePattern));
     for (const pattern of ['*.pdf', '*.docx', '*.doc', '*.pptx', '*.ppt', '*.png', '*.jpg', '*.jpeg', '*.jpe', '*.webp', '*.gif', '*.bmp', '*.svg', '*.ico', '*.xlsx', '*.xlsm', '*.ipynb', '*.mp3', '*.wav', '*.m4a', '*.aac', '*.ogg', '*.flac', '*.mp4', '*.webm', '*.m4v', '*.mov']) {
-      assert(auxPatterns.has(pattern), `markflow-aw.aux selector 缺少 ${pattern}`);
+      assert(auxPatterns.has(pattern), `mdre.aux selector 缺少 ${pattern}`);
     }
     // v0.3.3 需求 3/5：设置页与默认关联命令 + 配置项。
     const manifestCommands = (pluginManifest.contributes?.commands ?? []).map((item: any) => item.command);
-    for (const commandName of ['markflow-aw.openSettings', 'markflow-aw.registerFileAssociations']) {
+    for (const commandName of ['mdre.openSettings', 'mdre.registerFileAssociations']) {
       assert(manifestCommands.includes(commandName), `package.json 需注册命令 ${commandName}`);
     }
     const configurationSections = Array.isArray(pluginManifest.contributes?.configuration)
       ? pluginManifest.contributes.configuration
       : [pluginManifest.contributes?.configuration];
     const manifestProperties: Record<string, any> = Object.assign({}, ...configurationSections.map((section: any) => section?.properties ?? {}));
-    assert.equal(manifestProperties['markflow-aw.files.registerDefaultAssociations']?.type, 'boolean', '缺少配置 markflow-aw.files.registerDefaultAssociations');
-    assert.equal(manifestProperties['markflow-aw.files.registerDefaultAssociations']?.default, true, 'registerDefaultAssociations 默认应为 true');
+    assert.equal(manifestProperties['mdre.files.registerDefaultAssociations']?.type, 'boolean', '缺少配置 mdre.files.registerDefaultAssociations');
+    assert.equal(manifestProperties['mdre.files.registerDefaultAssociations']?.default, true, 'registerDefaultAssociations 默认应为 true');
     const commandList = await vscode.commands.getCommands(true);
-    for (const commandName of ['markflow-aw.openSettings', 'markflow-aw.registerFileAssociations']) {
+    for (const commandName of ['mdre.openSettings', 'mdre.registerFileAssociations']) {
       assert(commandList.includes(commandName), `命令面板应存在 ${commandName}`);
     }
-    passed.push('插件 package.json 的 markflow-aw.aux 选择器覆盖 PPT/PPTX 等新增只读格式，并注册 openSettings/registerFileAssociations 命令与 registerDefaultAssociations 配置');
+    passed.push('插件 package.json 的 mdre.aux 选择器覆盖 PPT/PPTX 等新增只读格式，并注册 openSettings/registerFileAssociations 命令与 registerDefaultAssociations 配置');
 
-    // v0.3.1：markflow-aw.table 自定义编辑器（真实 TextDocument + 伪造 panel 驱动 webview RPC）。
-    assert(isTableDocumentPath('a.csv') && isTableDocumentPath('A.TSV') && isTableDocumentPath('a.tab'), 'csv/tsv/tab 应交给 markflow-aw.table');
-    assert(!isTableDocumentPath('a.txt') && !isTableDocumentPath('a.xlsx') && !isTableDocumentPath('a.html'), '其它格式不应交给 markflow-aw.table');
+    // v0.3.1：mdre.table 自定义编辑器（真实 TextDocument + 伪造 panel 驱动 webview RPC）。
+    assert(isTableDocumentPath('a.csv') && isTableDocumentPath('A.TSV') && isTableDocumentPath('a.tab'), 'csv/tsv/tab 应交给 mdre.table');
+    assert(!isTableDocumentPath('a.txt') && !isTableDocumentPath('a.xlsx') && !isTableDocumentPath('a.html'), '其它格式不应交给 mdre.table');
     const tableText = 'name,note\r\nAlice,"a,b"\r\n';
     const tableUri = vscode.Uri.joinPath(folder, `fixture-table-${Date.now()}.csv`);
     await vscode.workspace.fs.writeFile(tableUri, Buffer.from(tableText, 'utf8'));
@@ -525,27 +525,27 @@ export async function run() {
     assert.equal(tableEdit.accepted, true);
     assert.equal(tableDocument.getText(), tableText.replace('Alice', 'Alicia'));
     assert.equal(tableDocument.isDirty, true);
-    passed.push('markflow-aw.table 真实 TextDocument 最小补丁编辑（保留 CRLF 与引号字段）');
+    passed.push('mdre.table 真实 TextDocument 最小补丁编辑（保留 CRLF 与引号字段）');
     const tableStale = await tableRpc('edit', { version: tableInitial.version, from: 0, to: 0, insert: 'stale' });
     assert.equal(tableStale.accepted, false);
     assert(!tableDocument.getText().startsWith('stale'));
-    passed.push('markflow-aw.table 过期版本拒绝写入');
+    passed.push('mdre.table 过期版本拒绝写入');
     await vscode.window.showTextDocument(tableDocument, { preserveFocus: false });
     await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
     await tableRpc('undo');
     assert.equal(tableDocument.getText(), tableText);
     await tableRpc('redo');
     assert.equal(tableDocument.getText(), tableText.replace('Alice', 'Alicia'));
-    passed.push('markflow-aw.table 编辑进入 VS Code 原生撤销/重做');
+    passed.push('mdre.table 编辑进入 VS Code 原生撤销/重做');
     await tableRpc('save');
     assert.equal(tableDocument.isDirty, false);
     assert.equal(Buffer.from(await vscode.workspace.fs.readFile(tableUri)).toString(), tableText.replace('Alice', 'Alicia'));
-    passed.push('markflow-aw.table 保存沿用 VS Code 保存命令并回写磁盘');
+    passed.push('mdre.table 保存沿用 VS Code 保存命令并回写磁盘');
     const externalTableEdit = new vscode.WorkspaceEdit();
     externalTableEdit.insert(tableUri, new vscode.Position(0, 0), 'EXT,');
     await vscode.workspace.applyEdit(externalTableEdit);
     assert(tableMessages.some(message => message.type === 'table-document' && String(message.document?.text ?? '').startsWith('EXT,')), '外部修改应回灌表格 webview');
-    passed.push('markflow-aw.table 外部修改回灌 webview');
+    passed.push('mdre.table 外部修改回灌 webview');
 
     // v0.3.3 需求 8：外部程序改写已打开文件（含未提交编辑）时，宿主以磁盘内容为准同步、保存并通知 webview。
     // md：用伪造 panel 捕获 external:true 消息；watcher 事件由 provider.externalChanged 模拟（测试窗口的
@@ -646,14 +646,14 @@ export async function run() {
     '表格 webview 应收到 external:true 的 table-document 消息', 15000);
     passed.push(`外部修改（含未提交编辑）后 CSV 表格自动保存，webview 收到 external:true 的最新内容（watcher 自动送达=${csvWatcherDelivered}，旁路 watcher 事件=${csvProbeEvents}）`);
 
-    // 真实激活扩展的 markdown watcher：以 markflow-aw.editor 打开后外部改写，文档应自动跟随磁盘并保存。
+    // 真实激活扩展的 markdown watcher：以 mdre.editor 打开后外部改写，文档应自动跟随磁盘并保存。
     const watchedMdUri = vscode.Uri.joinPath(externalFolder, `watched-md-${Date.now()}.md`);
     const watchedInitial = '# watcher 初始\r\n';
     const watchedLatest = '# watcher 外部最新\r\n\r\n内容\r\n';
     writeFileSync(watchedMdUri.fsPath, watchedInitial, 'utf8');
-    await vscode.commands.executeCommand('vscode.openWith', watchedMdUri, 'markflow-aw.editor');
+    await vscode.commands.executeCommand('vscode.openWith', watchedMdUri, 'mdre.editor');
     await waitUntil(() => vscode.workspace.textDocuments.some(item => item.uri.toString() === watchedMdUri.toString()),
-      'markflow-aw.editor 打开后应存在 TextDocument', 15000);
+      'mdre.editor 打开后应存在 TextDocument', 15000);
     const watchedDocument = vscode.workspace.textDocuments.find(item => item.uri.toString() === watchedMdUri.toString())!;
     const dirtyEdit = new vscode.WorkspaceEdit();
     dirtyEdit.insert(watchedMdUri, new vscode.Position(0, 0), '未提交编辑\r\n');
@@ -675,17 +675,17 @@ export async function run() {
 
     const pluginManifestForTable = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
     const tableEditor = (pluginManifestForTable.contributes?.customEditors ?? []).find((item: any) => item.viewType === TABLE_VIEW_TYPE);
-    assert(tableEditor, 'package.json 需注册 markflow-aw.table 自定义编辑器');
+    assert(tableEditor, 'package.json 需注册 mdre.table 自定义编辑器');
     const tablePatterns = new Set(((tableEditor?.selector ?? []) as Array<{ filenamePattern?: string }>).map(item => item.filenamePattern));
-    for (const pattern of ['*.csv', '*.tsv', '*.tab']) assert(tablePatterns.has(pattern), `markflow-aw.table selector 缺少 ${pattern}`);
-    assert((pluginManifestForTable.activationEvents ?? []).includes('onCustomEditor:markflow-aw.table'), 'activationEvents 需包含 onCustomEditor:markflow-aw.table');
-    assert((pluginManifestForTable.contributes?.commands ?? []).some((item: any) => item.command === 'markflow-aw.compileTex'), 'package.json 需注册 markflow-aw.compileTex 命令');
-    assert((pluginManifestForTable.contributes?.keybindings ?? []).some((item: any) => item.command === 'markflow-aw.table.save' && /markflow-aw\.table/.test(String(item.when))), 'markflow-aw.table 需要保存快捷键');
+    for (const pattern of ['*.csv', '*.tsv', '*.tab']) assert(tablePatterns.has(pattern), `mdre.table selector 缺少 ${pattern}`);
+    assert((pluginManifestForTable.activationEvents ?? []).includes('onCustomEditor:mdre.table'), 'activationEvents 需包含 onCustomEditor:mdre.table');
+    assert((pluginManifestForTable.contributes?.commands ?? []).some((item: any) => item.command === 'mdre.compileTex'), 'package.json 需注册 mdre.compileTex 命令');
+    assert((pluginManifestForTable.contributes?.keybindings ?? []).some((item: any) => item.command === 'mdre.table.save' && /mdre\.table/.test(String(item.when))), 'mdre.table 需要保存快捷键');
     const enNls = JSON.parse(readFileSync(path.join(root, 'package.nls.json'), 'utf8'));
     const zhNls = JSON.parse(readFileSync(path.join(root, 'package.nls.zh-cn.json'), 'utf8'));
     assert(enNls['command.compileTex'] && zhNls['command.compileTex'], 'TeX 命令需要中英文标题');
     assert(enNls['editor.tableName'] && zhNls['editor.tableName'], '表格编辑器需要中英文显示名');
-    passed.push('package.json/nls：markflow-aw.table 选择器与激活事件、TeX 命令、中英文标题与表格快捷键');
+    passed.push('package.json/nls：mdre.table 选择器与激活事件、TeX 命令、中英文标题与表格快捷键');
 
     // v0.3.1：完整 TeX 工具链（latexmk + bibtex/biber/makeindex）、配置与清理命令。
     const texEngine = findTexEngine();
@@ -699,13 +699,13 @@ export async function run() {
     passed.push(`TeX 工具链检测：${texEngine!.engine} + latexmk/bibtex/biber/makeindex（${path.dirname(texEngine!.executable)}）`);
 
     const texProperties = (JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).contributes?.configuration?.properties ?? {}) as Record<string, any>;
-    assert.equal(texProperties['markflow-aw.tex.outputDirectory']?.type, 'string');
-    assert.deepEqual(texProperties['markflow-aw.tex.engine']?.enum, ['auto', 'xelatex', 'lualatex', 'pdflatex']);
-    assert.equal(texProperties['markflow-aw.tex.engine']?.default, 'auto');
-    assert.equal(texProperties['markflow-aw.tex.shellEscape']?.type, 'boolean');
-    assert.equal(texProperties['markflow-aw.tex.shellEscape']?.default, false);
+    assert.equal(texProperties['mdre.tex.outputDirectory']?.type, 'string');
+    assert.deepEqual(texProperties['mdre.tex.engine']?.enum, ['auto', 'xelatex', 'lualatex', 'pdflatex']);
+    assert.equal(texProperties['mdre.tex.engine']?.default, 'auto');
+    assert.equal(texProperties['mdre.tex.shellEscape']?.type, 'boolean');
+    assert.equal(texProperties['mdre.tex.shellEscape']?.default, false);
     const texCommandList = await vscode.commands.getCommands(true);
-    for (const command of ['markflow-aw.compileTex', 'markflow-aw.chooseTexOutputDirectory', 'markflow-aw.cleanTexArtifacts']) {
+    for (const command of ['mdre.compileTex', 'mdre.chooseTexOutputDirectory', 'mdre.cleanTexArtifacts']) {
       assert(texCommandList.includes(command), `命令面板应存在 ${command}`);
     }
     const texNlsEn = JSON.parse(readFileSync(path.join(root, 'package.nls.json'), 'utf8'));
@@ -713,7 +713,7 @@ export async function run() {
     for (const key of ['command.compileTex', 'command.chooseTexOutputDirectory', 'command.cleanTexArtifacts', 'config.texOutputDirectory', 'config.texEngine', 'config.texShellEscape']) {
       assert(texNlsEn[key] && texNlsZh[key], `nls 缺少中英文键 ${key}`);
     }
-    const texConfiguration = vscode.workspace.getConfiguration('markflow-aw.tex');
+    const texConfiguration = vscode.workspace.getConfiguration('mdre.tex');
     assert.equal(texConfiguration.get('engine'), 'auto');
     assert.equal(texConfiguration.get('shellEscape'), false);
     assert.equal(String(texConfiguration.get('outputDirectory') ?? ''), '');
@@ -740,7 +740,7 @@ export async function run() {
     writeFileSync(path.join(texFolder, 'refs.bib'), '@book{knuth, author={Donald E. Knuth}, title={The TeXbook}, publisher={Addison-Wesley}, year={1984}}', 'utf8');
     const bibDocument = await vscode.workspace.openTextDocument(vscode.Uri.file(bibMain));
     await vscode.window.showTextDocument(bibDocument);
-    const bibResult: any = await vscode.commands.executeCommand('markflow-aw.compileTex');
+    const bibResult: any = await vscode.commands.executeCommand('mdre.compileTex');
     assert(bibResult && bibResult.success, `含 BibTeX 的 TeX 编译失败：${String(bibResult?.log ?? '').slice(-1200)}`);
     assert.equal(bibResult.engine, 'xelatex', '% !TEX program 指定的 xelatex 应生效');
     assert.equal(bibResult.orchestrator, texToolchain.latexmk ? 'latexmk' : 'multi-pass', '应优先使用 latexmk');
@@ -752,7 +752,7 @@ export async function run() {
 
     // 清理命令：保留 PDF/日志，删除 aux/bbl/fls/fdb_latexmk/toc 等。
     await vscode.window.showTextDocument(bibDocument);
-    const cleanResult: any = await vscode.commands.executeCommand('markflow-aw.cleanTexArtifacts');
+    const cleanResult: any = await vscode.commands.executeCommand('mdre.cleanTexArtifacts');
     assert(cleanResult && Array.isArray(cleanResult.deleted) && cleanResult.deleted.length > 0, '清理命令应删除中间文件');
     for (const suffix of ['aux', 'bbl', 'blg', 'fls', 'fdb_latexmk', 'toc']) {
       assert(!existsSync(path.join(texOutDir, `bibmain.${suffix}`)), `清理后不应存在 bibmain.${suffix}`);
@@ -768,13 +768,13 @@ export async function run() {
     writeFileSync(simpleTex, ['\\documentclass{article}', '\\begin{document}', 'Configured engine test', '\\end{document}', ''].join('\n'), 'utf8');
     const simpleDocument = await vscode.workspace.openTextDocument(vscode.Uri.file(simpleTex));
     await vscode.window.showTextDocument(simpleDocument);
-    const simpleResult: any = await vscode.commands.executeCommand('markflow-aw.compileTex');
+    const simpleResult: any = await vscode.commands.executeCommand('mdre.compileTex');
     assert(simpleResult && simpleResult.success, `pdflatex 配置编译失败：${String(simpleResult?.log ?? '').slice(-800)}`);
-    assert.equal(simpleResult.engine, 'pdflatex', 'markflow-aw.tex.engine 配置应覆盖自动探测');
-    assert(simpleResult.log.includes('-shell-escape'), 'markflow-aw.tex.shellEscape 应传递 -shell-escape');
+    assert.equal(simpleResult.engine, 'pdflatex', 'mdre.tex.engine 配置应覆盖自动探测');
+    assert(simpleResult.log.includes('-shell-escape'), 'mdre.tex.shellEscape 应传递 -shell-escape');
     await texConfiguration.update('engine', 'auto', vscode.ConfigurationTarget.Global);
     await texConfiguration.update('shellEscape', false, vscode.ConfigurationTarget.Global);
-    passed.push('markflow-aw.tex.engine/shellEscape 配置生效（pdflatex + -shell-escape）');
+    passed.push('mdre.tex.engine/shellEscape 配置生效（pdflatex + -shell-escape）');
 
     // 真实编译 2：% !TEX root 指向根文件（编译子文件应产出根文件 PDF）。
     const rootMain = path.join(texFolder, 'rootmain.tex');
@@ -799,7 +799,7 @@ export async function run() {
     passed.push(`无 latexmk 时回退多遍编译成功（${fallbackResult.passes} pass，含 bibtex）`);
 
     await texConfiguration.update('outputDirectory', undefined, vscode.ConfigurationTarget.Global);
-    assert.equal(String(vscode.workspace.getConfiguration('markflow-aw.tex').get('outputDirectory') ?? ''), '');
+    assert.equal(String(vscode.workspace.getConfiguration('mdre.tex').get('outputDirectory') ?? ''), '');
     const noEngineCompile = await compileTex(bibMain, path.join(folder.fsPath, 'storage', 'tex-build-test'), { engineInfo: null });
     assert.equal(noEngineCompile.success, false);
     assert.equal(noEngineCompile.pdfPath, null);

@@ -1,6 +1,6 @@
 # Notices and licenses
 
-MarkFlow AW is licensed under MIT. Third-party copyright and usage terms are governed by each component's original license. This page identifies the main components, runtime tools and offline licensing materials.
+MDRE is licensed under MIT. Third-party copyright and usage terms are governed by each component's original license. This page identifies the main components, runtime tools and offline licensing materials.
 
 ## Main components
 
@@ -19,7 +19,7 @@ MarkFlow AW is licensed under MIT. Third-party copyright and usage terms are gov
 
 ## Runtime and external tools
 
-The editor runs inside VS Code webviews. PDF output uses a local Edge/Chrome browser. Word conversion invokes a user-installed [Pandoc](https://pandoc.org/), distributed separately from MarkFlow AW.
+The editor runs inside VS Code webviews. PDF output uses a local Edge/Chrome browser. Word conversion invokes a user-installed [Pandoc](https://pandoc.org/), distributed separately from MDRE.
 
 ## Development tools
 

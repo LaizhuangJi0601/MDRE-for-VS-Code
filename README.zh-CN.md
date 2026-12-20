@@ -59,17 +59,6 @@ PDF 导出使用本机 Edge 或 Chrome；检测失败时可在 VS Code 设置中
 
 MDRE 在本机运行；编辑器资源、公式字体与离线帮助随扩展提供，网络图片与外部链接的可用性取决于网络。
 
-## 从 MDRE 升级
-
-0.3.1 将扩展从 MDRE 更名为 MDRE，扩展标识由 `LaizhuangJi0601.mdre-vscode` 变为 `mdre.mdre`。VS Code 按扩展标识保存设置，因此升级时需安装一次新的 VSIX（不再需要旧版时可卸载），并检查扩展内的偏好设置。
-
-| 项目 | MDRE 0.3.0 及更早 | MDRE 0.3.1 | 兼容方式 |
-| --- | --- | --- | --- |
-| 扩展标识 | `LaizhuangJi0601.mdre-vscode` | `mdre.mdre` | 安装新的 VSIX；迁移期间两个版本可以并存。 |
-| 命令 | `mdre.open`、`mdre.new`、`mdre.reloadEditor`、`mdre.save`/`undo`/`redo`、`mdre.compileTex`、`mdre.chooseTexOutputDirectory`、`mdre.cleanTexArtifacts`、`mdre.table.*` | `mdre.open`、`mdre.new`、`mdre.reloadEditor`、`mdre.save`/`undo`/`redo`、`mdre.compileTex`、`mdre.chooseTexOutputDirectory`、`mdre.cleanTexArtifacts`、`mdre.table.*` | 旧的 `mdre.*` 命令仍注册为别名，已有快捷键与脚本继续可用。 |
-| 自定义编辑器 | `mdre.editor`、`mdre.aux`、`mdre.table` | `mdre.editor`、`mdre.aux`、`mdre.table` | 自定义编辑器 ID 无法别名。升级后用**重新打开编辑器方式 → MDRE** 打开文档；按旧 ID 恢复的标签页会报错，重开即可。 |
-| 设置 | `mdre.pdf.browserPath`、`mdre.tex.outputDirectory`、`mdre.tex.engine`、`mdre.tex.shellEscape` | `mdre.pdf.browserPath`、`mdre.tex.outputDirectory`、`mdre.tex.engine`、`mdre.tex.shellEscape` | 新键优先读取，未设置时回退到旧的 `mdre.*` 键。建议择机迁移；旧键不再出现在设置界面。 |
-
 ## 文档
 
 - [使用指南](docs/help/usage.md)

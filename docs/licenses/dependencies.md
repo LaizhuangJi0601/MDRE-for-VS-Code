@@ -1,4 +1,4 @@
-# MarkFlow AW for VS Code 第三方依赖
+# MDRE for VS Code 第三方依赖
 
 [返回声明](../help/third-party-notices.md) · [许可证原文](license-texts.txt)
 

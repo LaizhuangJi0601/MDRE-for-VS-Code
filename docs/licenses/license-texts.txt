@@ -1,4 +1,4 @@
-MarkFlow AW for VS Code — Third-party license and copyright texts
+MDRE for VS Code — Third-party license and copyright texts
 Generated from installed plugin packages. Upstream texts are preserved below.
 
 ================ @antfu/install-pkg@2.1.0 ================

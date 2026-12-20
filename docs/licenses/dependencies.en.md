@@ -1,4 +1,4 @@
-# MarkFlow AW for VS Code dependencies
+# MDRE for VS Code dependencies
 
 [Back to notices](../help/third-party-notices.md) · [Original license text](license-texts.txt)
 
